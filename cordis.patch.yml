@@ -1,11 +1,13 @@
-# Bundle patch: inserts the plugin row that provides the Command Code panel.
+# Bundle patch: inserts the plugin row that provides the OpenCode Console panel.
 # The user's own patch layer may override this config later.
 - insert:
-    - id: commandcode-quota
-      name: '@yumiku/dsh-commandcode-quota'
+    - id: opencode-quota
+      name: 'dsh-opencode-quota'
       config:
-        apiBase: https://api.commandcode.ai
-        apiKeyEnv: COMMAND_CODE_API_KEY
-        planOverride: ''
+        apiKey: ''
+        apiBase: https://opencode.ai/console
+        goApiBase: https://opencode.ai/inference/go
+        apiKeyEnv: OPENCODE_API_KEY
         cacheMs: 45000
-        timeoutMs: 12000
+        timeoutMs: 15000
+        usageRange: '90d'

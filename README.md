@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Command Code 用量面板 for DeepSeek Harness" width="100%" />
+  <img src="assets/banner.png" alt="OpenCode 用量面板 for DeepSeek Harness" width="100%" />
 </p>
 
-<h1 align="center">Command Code 用量面板</h1>
+<h1 align="center">OpenCode 用量面板</h1>
 
 <p align="center">
-  在 DeepSeek Harness 里，一眼看到 Command Code 的额度、窗口和请求量。
+  在 DeepSeek Harness 里，一眼看到 OpenCode Go 的三档用量、近期用量和按模型花费。
 </p>
 
 <p align="center">
@@ -13,23 +13,25 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@yumiku/dsh-commandcode-quota"><img alt="npm" src="https://img.shields.io/npm/v/@yumiku/dsh-commandcode-quota?color=0ea97a" /></a>
-  <a href="https://github.com/miko-cn/dsh-commandcode-quota/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/miko-cn/dsh-commandcode-quota/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="dsh" src="https://img.shields.io/badge/dsh-%E2%89%A50.2.0-0ea97a" />
+  <a href="https://github.com/xkxkiscoder/dsh-opencode-quota"><img alt="stars" src="https://img.shields.io/github/stars/xkxkiscoder/dsh-opencode-quota?style=social" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue" /></a>
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="powered by dsh" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white" /></a>
 </p>
 
 ---
 
+> **关于本 Fork**：本项目 fork 自 [miko-cn/dsh-commandcode-quota](https://github.com/miko-cn/dsh-commandcode-quota)（原「Command Code 用量面板」，作者 Miko），并保留 MIT 许可。本 fork 把数据源从 Command Code 的 `/alpha/*` 接口改为 OpenCode Console 与 OpenCode Go：展示五小时 / 每周 / 每月用量、近 30 天用量与按模型花费，移除了原版的套餐档位、Command Code 窗口和月度预算卡片，包名改为 `dsh-opencode-quota`。两个插件路由与设置页 id 不同，可以在同一个 DSH profile 中共存。感谢原作者的工作。
+
 ## 这是什么
 
-如果你用 Command Code 跑模型，大概每天都会做同一件事：切到它的网站，看一眼「这个月还剩多少额度、5 小时窗口用了多少」。
+如果你用 OpenCode Go，大概每天都会做同一件事：打开 Console，看看 5 小时 / 每周 / 每月额度还剩多少、最近花了多少钱、哪个模型最贵。
 
 这个插件把这件事搬进 DSH：
 
-- **一个设置页**：额度、窗口、本期请求，一次看全；
-- **一个浮窗胶囊**：常驻在桌面上，双行进度条 + 倒计时，扫一眼就知道还剩多少；
+- **一个设置页**：5 小时 / 每周 / 每月用量、近 30 天用量、按模型花费 Top 5，一次看全；
+- **一个浮窗胶囊**：常驻在桌面，三行进度条分别是 5 小时 / 每周 / 每月用量，加重置倒计时，扫一眼就知道还剩多少；
 - 点一下胶囊展开完整面板，可以拖到屏幕任意位置；
 - 不用第二次登录，也不用离开 DSH。
 
@@ -41,103 +43,101 @@
   <img src="assets/preview-settings.png" alt="设置页" width="50%" />
 </p>
 
-<p align="center"><sub>左：点开胶囊后的面板 · 右：设置里的 Command Code 页面</sub></p>
+<p align="center"><sub>左：点开胶囊后的面板 · 右：设置里的 OpenCode 页面</sub></p>
 
 ## 一分钟上手
 
 ### 1. 安装
 
-```pwsh
-dsh plugin --profile <profile> add @yumiku/dsh-commandcode-quota
-```
+本插件**没有发布到 npm**，只通过 GitHub 源安装：
 
-也可以在 DSH 会话里让 agent 用 `plugin_manager` 的 `install_bundle` 安装 `@yumiku/dsh-commandcode-quota`。
+1. 复制仓库地址：`https://github.com/xkxkiscoder/dsh-opencode-quota`
+2. 打开 DSH → **Plugins → Add plugin**，粘贴这个地址并安装；DSH 会从 GitHub 拉取源码装进当前 profile。
 
-### 2. 填 API key（多数人不需要）
+不要按包名从 npm 或 Discover 搜索安装。仓库里的 `market/index.json` 依赖 npm 发布时间戳，本 fork 未发布，因此那个索引不可用。
 
-- 如果你用过 `cmd login`，或者 DSH 本身正在用 Command Code 当模型供应商，插件会自动复用，**跳过这步**。
-- 否则：**设置 → Command Code → API key**，或者点开浮窗直接粘贴保存（没配 key 时浮窗里就有输入框）。
+### 2. 准备 API key（关键：权限）
 
-key 只存在 DSH 的凭据库里：不写配置文件，也不会发给浏览器页面。
+- **设置 → OpenCode → API key**，或者点开浮窗直接粘贴保存（没配 key 时浮窗里就有输入框）；
+- 也可以在环境变量里设置 `OPENCODE_API_KEY`（别名 `OPENCODE_API_TOKEN`、`OC_API_KEY`、`OPENCODE_GO_API_KEY`、`OPENCODEGO_API_KEY`、`OPENCODE_CONSOLE_TOKEN`）。
+
+**密钥权限是本插件最容易踩坑的地方。** OpenCode 的用量导出需要 `usage:read`，Go 用量接口需要有效的 Go 订阅。普通成员密钥调用用量导出会返回 **403**，只能调用 `/api/v2/me`。请使用：
+
+- **Owner / Admin 的个人密钥**，或
+- **服务账号密钥**；
+
+创建密钥时勾选 **Usage: Read**（`Read only` 或 `Full access` 都具备）。
+
+设置页保存的 key 只写进 DSH 凭据库，不会发给浏览器页面；也可以在插件配置的 `apiKey` 里直接填（不推荐，因为会落进配置文件）。
 
 ### 3. 刷新页面
 
-设置里会多出一个「Command Code」，桌面右下角会出现浮窗胶囊——直接拖到你喜欢的位置。
-
-<details>
-<summary>其他安装方式（GitHub Release / 自建索引）</summary>
-
-GitHub Release 的预构建包：
-
-```text
-https://github.com/miko-cn/dsh-commandcode-quota/releases/latest/download/dsh-commandcode-quota.tgz
-```
-
-如果启用了官方的「自定义插件索引 / Discover」，也可以把下面这个地址加进 **Plugins → Discover → Manage index sources**，然后在 Discover 里搜索安装：
-
-```text
-https://raw.githubusercontent.com/miko-cn/dsh-commandcode-quota/main/market/index.json
-```
-
-</details>
+设置里会多出一个「OpenCode」，桌面右下角会出现浮窗胶囊——直接拖到你喜欢的位置。
 
 ## 每个数字是什么意思
 
-### 套餐额度
+### 5 小时 / 每周 / 每月用量
 
-Command Code 的月额度是一个池子。面板显示「剩余 / 总额度 credits」、已用百分比，以及**本期的起止时间和距离续费还剩多久**（比如「本期 11/3 – 12/3 · 还剩 25d 1h」）。额度按月重置、不结转；额外买的额度、赠送的额度会单独列出。
+这三个窗口来自 OpenCode Go 的 `GET https://opencode.ai/inference/go/v1/usage`，用同一把 Go key 调用（个人 key 或服务账号 key 均可）。返回三个 meter：
 
-### 5 小时 / 每周窗口
+| meter | 含义 | 重置 |
+| --- | --- | --- |
+| `rolling` | 5 小时滚动窗口，额度为月额度的 20% | 首次使用后 5 小时；未开始时会给出从现在起 5 小时后的时间 |
+| `weekly` | 每周窗口，额度为月额度的 50% | 每周一 00:00 UTC |
+| `monthly` | 每月额度 | 订阅的计费周期，按 `resetsAt` 显示 |
 
-Command Code 除了月额度，还有两道「限速」：**任意 5 小时**、**任意 7 天**内最多能花多少。它们不是按自然日重置，而是从你第一笔请求开始计时。
+面板和浮窗显示每个窗口的 `percent`（已用百分比）和到 `resetsAt` 的倒计时；`status: rate-limited` 会标成红色「已触顶」。该接口需要有效的 Go 订阅；没有订阅时返回 403 / EntitlementError，面板会提示窗口不可读，不会当成 0%。
 
-浮窗和面板上的两行进度条就是这两个窗口，右边是实时倒计时：
+### 近期用量
 
-- 进度条上的**蓝线**是这段时间已经过去的比例：填充在蓝线右边 = 花得比时间快，这时蓝线会变成红色
-- 5 小时窗口：`3h 12m 45s`（每秒跳动的是倒计时，不是数据刷新）
-- 每周窗口：`2d 3h 12m`
+用量来自 `GET /api/v2/usage/export`，按天导出的 CSV 汇总出近 30 天的四个数字：
 
-高位为 0 会省略，比如只剩 59 分钟时显示 `59m 59s`。
+| 数字 | 含义 |
+| --- | --- |
+| 请求 | 导出的 `requests` 求和 |
+| 花费 | `cost_usd` 求和（同时保留 `cost_micro_cents` 以便对账） |
+| Tokens | `input_tokens` / `output_tokens` / 缓存读写 token |
+| 活跃天数 | 有请求的 `day` 去重计数 |
 
-### 本期请求
+配置里的 `usageRange` 决定向 API 请求 `7d` / `30d` / `90d` 的原始数据，面板汇总其中最近 30 天（默认取 `90d`，保证整月花费也算得全）。
 
-按计费周期统计：发了多少请求、成功率、花了多少钱、输入 / 输出 token 多少。打开面板时会强制刷新一次，之后每分钟自动更新；面板底部会显示「更新于 X 秒前」。
+### 工作区
 
-### 套餐档位
-
-插件会自动识别你的套餐（Go / GOAT / Pro / Max / Ultra / Teams Pro），窗口上限以 Command Code 实时返回为准。设置页里也可以手动切换档位——只影响显示和换算，不会改动你的订阅。
+`GET /api/v2/me` 用任意有效 key 都能调用，面板用它显示工作区（`workspace`）、当前凭据（`credential`）、有效角色（`effective_role`）、权限（`permissions` / `scopes`）和密钥前缀（`key_prefix`）。面板上的角色 chip 显示 `effective_role`，据此可以确认这把 key 是不是 Owner / Admin 或服务账号。
 
 ### 浮窗
 
 - 拖到任意位置，位置会记住；
 - 启动时自动加载（先显示骨架条，不会一直空着）；
 - 从别的窗口切回 DSH 时会自动刷新；
-- 额度或窗口用到 70% 时浮窗变琥珀色、90% 时变红色；
-- 嫌占地可以在设置页打开「紧凑胶囊」：只留图标和两条进度条（约 119 × 36），点击、拖拽和面板行为不变；
+- 任一用量窗口用到 70% 时浮窗变琥珀色、90% 时变红色；
 - 不想看可以在设置页里关掉。
 
 ## 常见问题
 
 **需要额外注册吗？**
-不用。用你原本的 Command Code 账号就行。
+不用，用你现有的 OpenCode Console 账号即可——但密钥必须是 Owner / Admin 或服务账号，且带 `Usage: Read`。
 
 **API key 会被上传吗？**
 不会。key 只在 DSH 的后台进程里使用，浏览器页面只拿到整理好的数字，拿不到 key 本身。
 
-**为什么 5 小时是 14、每周是 35？**
-这是 GOAT 套餐的窗口上限（单位是 credits）。不同档位的上限不一样，面板会显示你当前档位的实际值。credits 也不等于美元：对全额额度模型 1 credit ≈ $1 用量，对高额度模型按倍率折算。
+**为什么显示 403 / 看不到用量？**
+普通成员密钥只能调 `/api/v2/me`；`/api/v2/usage/export` 对成员密钥返回 403。换成 Owner / Admin 的个人密钥或服务账号密钥，并在创建时勾选 Usage: Read（`Read only` / `Full access` 均可）。
 
-**数字和官网对不上？**
-面板按计费周期统计，官网可能有几分钟延迟；点击刷新或重新打开面板会强制拉取最新值。
+**三个窗口什么时候重置？**
+5 小时窗口从首次使用开始计时；每周在 UTC 周一 00:00；每月按订阅计费周期。面板倒计时直接读取接口返回的 `resetsAt`。
+
+**数字和 Console 官网对不上？**
+面板按 CSV 导出汇总，官网可能有几分钟延迟；点击刷新或重新打开面板会强制拉取最新值。
 
 **浮窗不见了？**
-去 **设置 → Command Code**，把「显示桌面浮窗」重新打开。
+去 **设置 → OpenCode**，把「显示桌面浮窗」重新打开。
 
 **启动时提示 `Failed to load plugins`？**
 这是 1.0.2 的已知问题（客户端服务没有声明 inject），1.0.4 起已修复；升级到最新版本即可。
 
 **会不会很耗接口？**
-打开面板时刷新一次，之后每分钟一次；浮窗后台默认 5 分钟一次（设置里可调 1–10 分钟）；页面不可见时不会请求。每轮会调 Command Code 的 4 个接口。
+打开面板时刷新一次，之后每分钟一次；浮窗后台默认 5 分钟一次（设置里可调 1–10 分钟）；页面不可见时不会请求。每轮最多调 OpenCode 的 3 个接口：`/api/v2/me`、`/api/v2/usage/export`、`/inference/go/v1/usage`。
 
 **有英文界面吗？**
 有。界面文案跟随 DSH 的语言设置自动切换（内置中 / 英两套），这个 README 也有[英文版](README.en.md)。
@@ -147,24 +147,25 @@ Command Code 除了月额度，还有两道「限速」：**任意 5 小时**、
 平时不需要改。想调整的话，在 profile 的 `cordis.patch.yml` 里加：
 
 ```yaml
-- id: commandcode-quota
-  name: '@yumiku/dsh-commandcode-quota'
+- id: opencode-quota
+  name: 'dsh-opencode-quota'
   config:
     apiKey: ''                 # 留空则自动查找；推荐用设置页写入凭据库
-    apiKeyEnv: COMMAND_CODE_API_KEY
-    apiBase: https://api.commandcode.ai
-    planOverride: ''           # 默认档位，页面上的手动选择优先生效
+    apiKeyEnv: OPENCODE_API_KEY
+    apiBase: https://opencode.ai/console
+    goApiBase: https://opencode.ai/inference/go
     cacheMs: 45000             # 后台缓存时长（打开面板时会强制刷新）
-    timeoutMs: 12000
+    timeoutMs: 15000
+    usageRange: '90d'          # 用量导出范围：7d / 30d / 90d
 ```
 
 <details>
 <summary>API key 的查找顺序</summary>
 
-1. 设置页保存的 key（DSH 凭据库，`COMMAND_CODE_API_KEY`，优先于环境变量）
-2. 环境变量 `COMMAND_CODE_API_KEY`（`apiKeyEnv` 可改名）
-3. 环境变量 `COMMANDCODE_API_KEY`、`COMMAND_API_KEY`
-4. `~/.commandcode/auth.json`（`cmd login` 生成）
+1. 设置页保存的 key（DSH 凭据库，`OPENCODE_API_KEY`，优先于环境变量）
+2. 环境变量 `OPENCODE_API_KEY`（`apiKeyEnv` 可改名）
+3. 别名环境变量 `OPENCODE_API_TOKEN`、`OC_API_KEY`、`OPENCODE_GO_API_KEY`、`OPENCODEGO_API_KEY`、`OPENCODE_CONSOLE_TOKEN`
+4. OpenCode CLI 登录文件 `auth.json`（`~/.local/share/opencode/`、`~/.config/opencode/`、`~/.opencode/`，Windows 还会查 `%APPDATA%\opencode\`）
 5. `~/.dsh/.credentials.yaml`
 
 </details>
@@ -174,28 +175,36 @@ Command Code 除了月额度，还有两道「限速」：**任意 5 小时**、
 ```mermaid
 flowchart LR
   subgraph Browser[DSH Web UI]
-    S[设置页 · Command Code]
+    S[设置页 · OpenCode]
     C[浮窗胶囊 + 浮层]
   end
   subgraph Host[DSH Host]
-    R[HOST 路由<br/>/dsh-commandcode/api/*]
+    R[HOST 路由<br/>/dsh-opencode/api/*]
     K[(DSH 凭据库)]
   end
-  CC[api.commandcode.ai<br/>/alpha/whoami · billing · usage/summary]
+  OC[opencode.ai<br/>/console/api/v2/me · usage/export<br/>/inference/go/v1/usage]
 
   S -->|读取 / 保存 key| R
   C -->|读取报表| R
-  R -->|Bearer key| CC
+  R -->|Bearer key| OC
   K --> R
 ```
 
-DSH 的后台进程拿着 API key 去调 Command Code 的内部接口（和 `cmd` CLI 的 `/usage` 同源），整理成一份报表挂在同源路由上；网页只读报表。两个路由都走 DSH 的请求门禁。
+DSH 的后台进程拿着 API key 去调 OpenCode Console 的接口，整理成一份报表挂在同源路由上；网页只读报表。两个路由都走 DSH 的请求门禁，key 不会进浏览器。
 
 | 路由 | 作用 |
 | --- | --- |
-| `GET /dsh-commandcode/api/report` | 账号、额度、窗口、本期请求（`?refresh=1` 强制刷新） |
-| `GET /dsh-commandcode/api/key` | key 是否配置、来源、是否可写（不含值） |
-| `POST /dsh-commandcode/api/key` | 保存 / 清除 key（写入 DSH 凭据库） |
+| `GET /dsh-opencode/api/report` | 工作区 / 角色、三档用量、近 30 天用量、按模型花费（`?refresh=1` 强制刷新） |
+| `GET /dsh-opencode/api/key` | key 是否配置、来源、是否可写（不含值） |
+| `POST /dsh-opencode/api/key` | 保存 / 清除 key（写入 DSH 凭据库） |
+
+用到的三个 OpenCode 接口：
+
+| 接口 | 返回 | 权限 |
+| --- | --- | --- |
+| `GET /api/v2/me` | `workspace`、`credential`、`effective_role`、`permissions`、`scopes`、`key_prefix` | 任意有效 key |
+| `GET /api/v2/usage/export?range=7d\|30d\|90d[&user_id=]` | CSV：`day,user_type,user_id,user_name,provider,model,requests,input_tokens,output_tokens,cache_read_tokens,cache_write_5m_tokens,cache_write_1h_tokens,cost_micro_cents,cost_usd` | `usage:read`；成员密钥 403 |
+| `GET /inference/go/v1/usage` | `usage.rolling` / `weekly` / `monthly`：`status`、`percent`、`resetsAt` | 有效的 Go 订阅密钥 |
 
 ## 开发
 
@@ -205,7 +214,8 @@ DSH 的后台进程拿着 API key 去调 Command Code 的内部接口（和 `cmd
 node --check index.js
 node --check client.js
 node test/test-client.mjs          # 桩浏览器环境：槽位注册、设置页、浮窗、浮层
-node test/test-host.mjs <api-key>  # 真实接口：报表 + key 状态
+node test/test-host-mock.mjs       # mock 三接口：报表字段（无需网络）
+node test/test-host.mjs <api-key>  # 真实接口：报表 + key 状态（仅本地，勿把 key 写进仓库）
 node scripts/check-locales.mjs     # 中英文案 key 对齐
 ```
 
@@ -217,17 +227,18 @@ $env:SHARP_PATH='<path-to-node_modules>/sharp'; node scripts/make-assets.mjs
 
 ## 发布
 
-- **npm**：`@yumiku/dsh-commandcode-quota`，`npm publish`（`publishConfig.access=public`）
+本 fork 不发布 npm 包，用户从 GitHub 源地址安装：
+
 - **CI**：push / PR 跑语法检查、manifest 校验、客户端冒烟测试、`npm pack --dry-run`
-- **Release**：推 `v*` 标签自动 `npm pack` 并创建 GitHub Release，资产名固定为 `dsh-commandcode-quota.tgz`
-- **插件市场**：投稿草稿见 [`marketplace/awesome-dsh-plugin.yml`](marketplace/awesome-dsh-plugin.yml)
-- **自建 Discover 索引**：`market/index.json`（`node scripts/build-index.mjs` 生成）
+- **Release**：推 `v*` 标签自动打包并创建 GitHub Release，资产名固定为 `dsh-opencode-quota.tgz`
+- **插件市场**：投稿草稿见 [`marketplace/awesome-dsh-plugin.yml`](marketplace/awesome-dsh-plugin.yml)；仓库里的 `market/index.json` 依赖 npm 发布时间戳，当前不可用
 
 ## 已知限制
 
-- 逐条请求明细只存在于 Command Code Studio 的登录会话接口（需要网页 cookie），API key 拿不到，所以面板只做本期汇总。
-- Command Code 的 `/alpha/*` 是 CLI 内部接口，没有公开稳定性承诺；字段缺失时面板会降级显示而不是报错。
-- Command Code 是第三方服务，本插件只是它的数据看板，与官方无隶属关系。
+- 用量是按天 / 按模型导出的 CSV 汇总，没有逐条请求明细。
+- 普通成员密钥对用量导出返回 403，此时面板只显示 `/api/v2/me` 的工作区信息与 Go 用量窗口。
+- OpenCode Console 的这些接口没有公开稳定性承诺；字段缺失时面板会降级显示而不是报错。
+- OpenCode 是第三方服务，本插件只是它的数据看板，与官方无隶属关系。
 
 ## License
 

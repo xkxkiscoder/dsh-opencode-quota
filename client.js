@@ -1,16 +1,16 @@
 /**
- * Client half of the Command Code quota panel.
+ * Client half of the OpenCode quota panel.
  *
- * - `settings.section` "Command Code": the full page (credits, windows, period
- *   requests, plan tier, API key management).
- * - `shell.overlay` floating capsule: a draggable pill with live 5-hour / weekly
- *   meters; clicking it opens a compact popover near wherever it was dropped.
+ * - `settings.section` "OpenCode": workspace, 5-hour/weekly/monthly usage
+ *   windows, recent usage stats, model breakdown and API key management.
+ * - `shell.overlay` floating capsule: a draggable pill with live 5-hour /
+ *   weekly / monthly bars; clicking it opens a compact popover.
  *
  * Both halves read the Host's same-origin routes; the API key never reaches the
  * browser (only its status).
  */
 window.__ModuleLoader__.load({
-  id: '@yumiku/dsh-commandcode-quota',
+  id: 'dsh-opencode-quota',
   factory(require) {
     const React = require('react')
     // Host-provided like `react`; older hosts that do not expose it keep the
@@ -33,25 +33,23 @@ window.__ModuleLoader__.load({
     const Z_BACKDROP = Z_FLOAT - 1
     const Z_POP = Z_FLOAT + 1
 
-    const NS = 'commandcode-quota'
-    const REPORT = '/dsh-commandcode/api/report'
-    const KEY = '/dsh-commandcode/api/key'
-    const STUDIO = 'https://commandcode.ai/usage'
-    const REPO = 'https://github.com/miko-cn/dsh-commandcode-quota'
-    // Official Command Code symbol (white mark on the black tile), 160px, inlined
-    // so the client bundle needs no asset route.
-    const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAAACXBIWXMAACE4AAAhOAFFljFgAAAaSklEQVR42u2dZ7AURbTHMWdFMYGR5BdFxYhKssyKOWBATIiKocrCWJTZMmf9YJVlQgVFwDJgwpwToliAWRRFFLOiGOfVb97733e2d3Z27t2e3Vlub9WphXvvTJ8+/e/u06dP6NChQ4coUKAG0V8dghACBQAGCgAMFCgAMFAAYKBAAYCBAgADBQoADBQAGChQAGCgAMBAgQIAAwUABgoUABgoALA90SKLLNImCrJbyAHIIC+66KIxLbbYYq0mPQvlAaS0d9q2a+G9yYHeHABMGqSwwpQCPQmgAYAeBFoJaPx8pZVWitZff/1o4403jvr27RsNGjQoGjp0aHTKKadEo0aNii699NLohhtuiG655Zbo7rvvju6///7owQcfjB577LHoqaeeip555pno+eefj1588cXopZdeil5++eXo1Vdfjem1115roTfeeKNNZN+h99IGbdEmbcMDvMATvMHjXXfdFfMM7/SBvpx88slx3/bcc8+4r5tssknc9xVXXDFVRgWfsMUCYNLMRXBrrbVW1L9//2jYsGHR1VdfHT300EPRlClTok8//TT64Ycfor///jtqb59//vkn7jsyQBbIBNkce+yxsayQmQs67SQBgAmz1P5sjTXWiPbZZ5/o+uuvj1eS7777LtOAtBf6999/U2Xx33//xTJDdtddd10sy9VXX71F3prsBVgVGwtAK4Tlllsu2m+//eItaN68eWVCReisdEmDAen//I1LSX8vYrAaSS4/lte0viT9fRpAkSmyRcbI2h7i2h0A7VbQsWPH6LTTTos+/vjjltmrFU0Ct8LWz/R34fO/MkMmf/31V0V5Wdl+9NFH0ciRI2PZazwaBMT6A1Ad5Rudbvbs2SVCtALUrE/bdn/99dfos88+i956661o8uTJ8Sy/7bbbWhT4c845Jwb4SSedFOtHRxxxRHTooYdGBx54YLTvvvvGSv0ee+wR7bbbbtEuu+wS7bzzztGOO+4Y7bDDDjFtv/32NZHewzt5N23Q1u677x63DQ/wAk/wBo/wCs/wroMUfRo/fnzcR/o6a9asuO9p27EAaOVpJy+yP/roo1vGpAH6YX0BuPjii8ff3bp1iwUp4ElI+rdmrBUkAn/kkUdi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'
-    const STYLE_ID = 'dcq-style'
-    const POS_KEY = 'dcq.capsule.position'
-    const HIDDEN_KEY = 'dcq.capsule.hidden'
-    const MINI_KEY = 'dcq.capsule.mini'
+    const NS = 'opencode-quota'
+    const REPORT = '/dsh-opencode/api/report'
+    const KEY = '/dsh-opencode/api/key'
+    const CONSOLE = 'https://opencode.ai/console'
+    const REPO = 'https://github.com/xkxkiscoder/dsh-opencode-quota'
+    const STYLE_ID = 'ocq-style'
+    // Own storage namespace: the Command Code plugin uses `dcq.*` keys, and
+    // sharing them would make both capsules follow each other's saved position.
+    const POS_KEY = 'ocq.capsule.position'
+    const HIDDEN_KEY = 'ocq.capsule.hidden'
+    const MINI_KEY = 'ocq.capsule.mini'
     // The popover's mini-capsule tip is a one-time pointer: dismissing it is
     // permanent, so a user who already knows about mini mode stops seeing it.
-    const TIP_KEY = 'dcq.miniTip.dismissed'
-    const PLAN_KEY = 'dcq.plan.override'
+    const TIP_KEY = 'ocq.miniTip.dismissed'
     // Background refresh of the floating capsule. Minutes, clamped so the
-    // upstream 4-request round is never hammered harder than once a minute.
-    const REFRESH_KEY = 'dcq.capsule.refreshMs'
+    // three Console requests are never hammered harder than once a minute.
+    const REFRESH_KEY = 'ocq.capsule.refreshMs'
     const REFRESH_MIN = 60000
     const REFRESH_MAX = 600000
     const REFRESH_DEFAULT = 300000
@@ -63,36 +61,26 @@ window.__ModuleLoader__.load({
     }
 
     const zh = {
-      button: 'Command Code',
-      title: 'Command Code',
-      credit: '套餐额度',
+      button: 'OpenCode 用量',
+      title: 'OpenCode',
       usedOf: '已用',
-      renew: '续费',
+      renew: '重置',
       windows: '用量窗口',
       fiveHour: '5 小时',
       weekly: '每周',
+      monthly: '每月',
+      daily: '每日',
+      rateLimited: '已触顶',
       windowReset: '重置',
-      leftPrefix: '还剩',
-      leftSuffix: '',
-      dayUnit: '天',
-      hourUnit: '小时',
-      minuteUnit: '分',
-      periodEnded: '已到期',
-      shortLoading: '载入中…',
-      shortError: '读取失败',
-      noWindows: '按量计费套餐，没有 5 小时 / 每周窗口限制',
-      period: '本期请求',
+      noWindows: '读不到用量窗口：需要有效的 Go 订阅密钥',
+      windowsUnavailable: 'Go 用量窗口不可读：需要有效的 Go 订阅密钥',
+      period: '近 30 天用量',
       requests: '请求',
-      success: '成功率',
+      success: '活跃天数',
       cost: '花费',
       tokens: '输入 / 输出',
-      plan: '套餐档位',
-      planAuto: '按订阅自动识别',
-      planOverride: '手动指定',
-      planCaps: '窗口上限',
-      planTier: '档位',
-      extraCredits: '额外额度',
-      studio: '在 Studio 打开',
+      workspace: '工作区',
+      studio: '在控制台打开',
       refresh: '刷新',
       refreshing: '刷新中…',
       updated: '更新于',
@@ -101,15 +89,17 @@ window.__ModuleLoader__.load({
       minutesAgo: '分钟前',
       hoursAgo: '小时前',
       daysAgo: '天前',
-      loading: '正在读取 Command Code 数据…',
+      shortLoading: '载入中…',
+      shortError: '读取失败',
+      loading: '正在读取 OpenCode 用量…',
       error: '读取失败',
-      noKey: '没有找到 Command Code API key。请在下方填写，或运行 cmd login 登录一次。',
+      noKey: '没有找到 OpenCode API key。请在下方填写，或用 Owner/Admin 权限的密钥（oc_sk_…）。',
       retry: '重试',
       close: '关闭',
       drag: '拖动可移动，点击展开',
       apiKey: 'API key',
-      apiKeyHint: '密钥只保存在 DSH 的凭据库里，不会写进配置文件，也不会发给浏览器。留空则沿用 cmd CLI / 环境变量 / DSH 凭据里的 key。',
-      apiKeyPlaceholder: '粘贴 Command Code API key（user_… 或 cmd login 生成）',
+      apiKeyHint: '密钥只保存在 DSH 的凭据库里，不写配置文件，也不发给浏览器。留空则沿用环境变量 / OpenCode CLI 登录 / DSH 凭据里的 key。用量导出需要 Usage: Read，Go 用量需要有效订阅。',
+      apiKeyPlaceholder: '粘贴 OpenCode API key（oc_sk_…）',
       apiKeySave: '保存',
       apiKeyClear: '清除',
       apiKeySaved: '已保存',
@@ -120,9 +110,12 @@ window.__ModuleLoader__.load({
       srcFile: 'DSH 凭据库',
       srcEnv: '环境变量',
       srcConfig: '插件配置',
-      srcCli: 'cmd CLI 登录',
+      srcCli: 'OpenCode CLI 登录',
       apiKeyWritable: '可在此处修改',
       apiKeyReadonly: '来自只读来源',
+      keyPromptTitle: '还没配置 OpenCode API key',
+      keyPromptHint: '粘贴一个 OpenCode Console API key（oc_sk_…），保存后立即开始取数。需要 Owner/Admin 权限、Usage: Read 与有效的 Go 订阅。',
+      keyPromptWhere: '也可以到 设置 → OpenCode 里填写或更换。',
       widget: '浮窗',
       widgetShow: '显示桌面浮窗',
       widgetHint: '关闭后可通过此设置重新打开',
@@ -130,7 +123,7 @@ window.__ModuleLoader__.load({
       refreshUnit: '分钟',
       refreshHint: '浮窗后台多久拉一次数据，改完立即生效',
       widgetMini: '紧凑胶囊',
-      widgetMiniHint: '只留图标和 5 小时 / 每周两条进度条，不显示标签和百分比',
+      widgetMiniHint: '只留图标和 5 小时 / 每周 / 每月三条进度条，不显示标签和百分比',
       badgeNew: 'NEW',
       miniTip: '迷你胶囊：在 设置 → 浮窗 中开启',
       collapsed: '收起',
@@ -140,43 +133,42 @@ window.__ModuleLoader__.load({
       starCta: '在 GitHub 上 Star',
       autoRefresh: '本页每分钟自动刷新',
       periodRange: '本期',
-      creditsUnit: 'credits',
-      keyPromptTitle: '还没配置 Command Code API key',
-      keyPromptHint: '粘贴一个 Command Code API key，保存后立即开始取数；key 只存进 DSH 凭据库。',
-      keyPromptWhere: '也可以到 设置 → Command Code 里填写或更换。',
+      creditsUnit: '美元',
       timeProgress: '时间进度',
+      leftPrefix: '还剩',
+      leftSuffix: '',
+      dayUnit: '天',
+      hourUnit: '小时',
+      minuteUnit: '分',
+      periodEnded: '已到期',
+      scopeEach: '每人',
+      scopeCombined: '共享',
+      models: '模型花费 Top 5',
+      noModels: '暂无模型用量',
+      usageUnavailable: '用量明细不可读（需要 Usage: Read 与 Owner/Admin 权限）',
+      permissions: '权限',
     }
     const en = {
-      button: 'Command Code',
-      title: 'Command Code',
-      credit: 'Plan credits',
+      button: 'OpenCode usage',
+      title: 'OpenCode',
       usedOf: 'used',
-      renew: 'renews',
+      renew: 'resets',
       windows: 'Usage windows',
       fiveHour: '5-hour',
       weekly: 'Weekly',
+      monthly: 'Monthly',
+      daily: 'Daily',
+      rateLimited: 'rate-limited',
       windowReset: 'resets',
-      leftPrefix: '',
-      leftSuffix: ' left',
-      dayUnit: 'd',
-      hourUnit: 'h',
-      minuteUnit: 'm',
-      periodEnded: 'ended',
-      shortLoading: 'loading…',
-      shortError: 'load failed',
-      noWindows: 'Pay-as-you-go plan: no 5-hour or weekly windows',
-      period: 'Requests this period',
+      noWindows: 'Usage windows unavailable: a valid Go subscription key is required',
+      windowsUnavailable: 'Go usage windows unavailable: a valid Go subscription key is required',
+      period: 'Last 30 days',
       requests: 'requests',
-      success: 'success',
+      success: 'active days',
       cost: 'cost',
       tokens: 'in / out',
-      plan: 'Plan tier',
-      planAuto: 'detected from subscription',
-      planOverride: 'manual',
-      planCaps: 'window caps',
-      planTier: 'tier',
-      extraCredits: 'Extra credits',
-      studio: 'Open Studio',
+      workspace: 'Workspace',
+      studio: 'Open console',
       refresh: 'Refresh',
       refreshing: 'Refreshing…',
       updated: 'updated',
@@ -185,15 +177,17 @@ window.__ModuleLoader__.load({
       minutesAgo: 'min ago',
       hoursAgo: 'h ago',
       daysAgo: 'd ago',
-      loading: 'Reading Command Code data…',
+      shortLoading: 'loading…',
+      shortError: 'load failed',
+      loading: 'Reading OpenCode usage…',
       error: 'Could not load',
-      noKey: 'No Command Code API key found. Enter one below, or sign in once with the cmd CLI.',
+      noKey: 'No OpenCode API key found. Enter one below, or use an owner/admin key (oc_sk_…).',
       retry: 'Retry',
       close: 'Close',
       drag: 'Drag to move, click to expand',
       apiKey: 'API key',
-      apiKeyHint: 'The key is stored in the DSH credential store — never in configuration, never sent to the browser. Leave blank to keep using the cmd CLI / environment / DSH credential key.',
-      apiKeyPlaceholder: 'Paste a Command Code API key (user_… or one from cmd login)',
+      apiKeyHint: 'The key is stored in the DSH credential store — never in configuration, never sent to the browser. Leave blank to keep using the environment / OpenCode CLI / DSH credential key. Usage export needs Usage: Read; Go usage needs an active subscription.',
+      apiKeyPlaceholder: 'Paste an OpenCode API key (oc_sk_…)',
       apiKeySave: 'Save',
       apiKeyClear: 'Clear',
       apiKeySaved: 'Saved',
@@ -204,9 +198,12 @@ window.__ModuleLoader__.load({
       srcFile: 'DSH credential store',
       srcEnv: 'environment variable',
       srcConfig: 'plugin config',
-      srcCli: 'cmd CLI login',
+      srcCli: 'OpenCode CLI login',
       apiKeyWritable: 'editable here',
       apiKeyReadonly: 'read-only source',
+      keyPromptTitle: 'No OpenCode API key yet',
+      keyPromptHint: 'Paste an OpenCode Console API key (oc_sk_…) — saving starts the fetch right away. Needs an owner/admin key with Usage: Read and an active Go subscription.',
+      keyPromptWhere: 'You can also fill it in under Settings → OpenCode.',
       widget: 'Floating widget',
       widgetShow: 'Show the floating widget',
       widgetHint: 'Turn it back on from this setting',
@@ -214,135 +211,143 @@ window.__ModuleLoader__.load({
       refreshUnit: 'min',
       refreshHint: 'How often the widget fetches in the background; applies immediately',
       widgetMini: 'Compact capsule',
-      widgetMiniHint: 'Just the icon and the 5-hour and weekly bars, without labels or percentages',
+      widgetMiniHint: 'Just the icon and the 5-hour, weekly and monthly bars, without labels or percentages',
       badgeNew: 'NEW',
       miniTip: 'Mini capsule: turn it on under Settings → floating widget',
       collapsed: 'Collapse',
       expand: 'Expand',
-      autoRefresh: 'This page refreshes every minute',
-      periodRange: 'Cycle',
-      creditsUnit: 'credits',
-      keyPromptTitle: 'No Command Code API key yet',
-      keyPromptHint: 'Paste a Command Code API key — saving starts the fetch right away. The key stays in the DSH credential store.',
-      keyPromptWhere: 'You can also fill it in under Settings → Command Code.',
-      timeProgress: 'time',
       starTitle: 'Enjoying this plugin?',
       starBody: 'It is open source on GitHub — a star helps a lot.',
       starCta: 'Star on GitHub',
+      autoRefresh: 'This page refreshes every minute',
+      periodRange: 'Cycle',
+      creditsUnit: 'USD',
+      timeProgress: 'time',
+      leftPrefix: '',
+      leftSuffix: ' left',
+      dayUnit: 'd',
+      hourUnit: 'h',
+      minuteUnit: 'm',
+      periodEnded: 'ended',
+      scopeEach: 'per member',
+      scopeCombined: 'shared',
+      models: 'Top 5 models by cost',
+      noModels: 'No model usage yet',
+      usageUnavailable: 'Usage data unreadable (Usage: Read and owner/admin required)',
+      permissions: 'Scopes',
     }
-
     function fallbackT(key) {
       return zh[key] ?? en[key] ?? key
     }
 
     const CSS = `
-      .dcq-page{max-width:760px;margin:0 auto;padding:4px 4px 40px;display:flex;flex-direction:column;gap:12px;font-size:13px}
-      .dcq-card{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:14px 16px;background:var(--dsw-alias-bg-layer-1)}
-      .dcq-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-      .dcq-card-title{font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}
-      .dcq-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px}
-      .dcq-row-label{color:var(--dsw-alias-label-secondary);font-size:12px}
-      .dcq-row-val{font-variant-numeric:tabular-nums;font-weight:600}
-      .dcq-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
-      .dcq-bigline{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
-      .dcq-big{font-size:26px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-      .dcq-big-unit{font-size:12px;color:var(--dsw-alias-label-secondary)}
-      .dcq-bar{height:8px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:visible;margin:8px 0 6px;position:relative}
-      .dcq-bar-elapsed{position:absolute;top:0;bottom:0;left:0;border-radius:999px 0 0 999px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);pointer-events:none}
-      .dcq-bar-fill{position:relative;z-index:1;height:100%;border-radius:999px;transition:width .5s ease}
-      .dcq-bar-time{position:absolute;z-index:2;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;
+      .ocq-page{max-width:760px;margin:0 auto;padding:4px 4px 40px;display:flex;flex-direction:column;gap:12px;font-size:13px}
+      .ocq-card{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:14px 16px;background:var(--dsw-alias-bg-layer-1)}
+      .ocq-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+      .ocq-card-title{font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}
+      .ocq-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px}
+      .ocq-row-label{color:var(--dsw-alias-label-secondary);font-size:12px}
+      .ocq-row-val{font-variant-numeric:tabular-nums;font-weight:600}
+      .ocq-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+      .ocq-bigline{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+      .ocq-big{font-size:26px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+      .ocq-big-unit{font-size:12px;color:var(--dsw-alias-label-secondary)}
+      .ocq-bar{height:8px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:visible;margin:8px 0 6px;position:relative}
+      .ocq-bar-elapsed{position:absolute;top:0;bottom:0;left:0;border-radius:999px 0 0 999px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);pointer-events:none}
+      .ocq-bar-fill{position:relative;z-index:1;height:100%;border-radius:999px;transition:width .5s ease}
+      .ocq-bar-time{position:absolute;z-index:2;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;
         background:var(--dsw-alias-state-business-primary);
         box-shadow:0 0 6px color-mix(in srgb, var(--dsw-alias-state-business-primary) 50%, transparent);pointer-events:none}
-      .dcq-bar-time[data-ahead="1"]{background:var(--dsw-alias-state-error-primary);
+      .ocq-bar-time[data-ahead="1"]{background:var(--dsw-alias-state-error-primary);
         box-shadow:0 0 6px color-mix(in srgb, var(--dsw-alias-state-error-primary) 50%, transparent)}
-      .dcq-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-      .dcq-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-      .dcq-stat{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px 6px;text-align:center;background:var(--dsw-alias-bg-layer-1)}
-      .dcq-stat-num{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-      .dcq-stat-lbl{font-size:10px;color:var(--dsw-alias-label-secondary);margin-top:3px;letter-spacing:.4px}
-      .dcq-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.3px;
+      .ocq-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+      .ocq-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+      .ocq-stat{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px 6px;text-align:center;background:var(--dsw-alias-bg-layer-1)}
+      .ocq-stat-num{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+      .ocq-stat-lbl{font-size:10px;color:var(--dsw-alias-label-secondary);margin-top:3px;letter-spacing:.4px}
+      .ocq-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.3px;
         color:var(--dsw-alias-brand-primary);border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2)}
       /* New-option badge: the mini capsule is easy to miss, so the floating card
          is now first on the page and carries a filled badge. */
-      .dcq-new{padding:1px 7px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.7px;line-height:1.5;
+      .ocq-new{padding:1px 7px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.7px;line-height:1.5;
         background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
-      .dcq-spot{margin-top:10px;padding:10px 12px;border-radius:12px;
+      .ocq-spot{margin-top:10px;padding:10px 12px;border-radius:12px;
         border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent);
         background:color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent)}
       /* The popover is a flex column with its own 9px gap, so the tip and the
          footer must not add margins of their own or the rhythm doubles. */
-      .dcq-tip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;
+      .ocq-tip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;
         border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);
         font-size:11px;line-height:1.45;color:var(--dsw-alias-label-secondary)}
-      .dcq-tip b{color:var(--dsw-alias-label-primary);font-weight:700}
-      .dcq-tip-text{flex:1;min-width:0}
-      .dcq-tip-close{width:18px;height:18px;flex:none;margin:-2px -3px -2px 0;border:0;border-radius:6px;padding:0;
+      .ocq-tip b{color:var(--dsw-alias-label-primary);font-weight:700}
+      .ocq-tip-text{flex:1;min-width:0}
+      .ocq-tip-close{width:18px;height:18px;flex:none;margin:-2px -3px -2px 0;border:0;border-radius:6px;padding:0;
         background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:grid;place-items:center;font:inherit;font-size:11px;line-height:1}
-      .dcq-tip-close:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-      .dcq-note{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.55}
-      .dcq-link{color:var(--dsw-alias-brand-primary);text-decoration:none;font-weight:600;font-size:12px}
-      .dcq-link:hover{text-decoration:underline}
-      .dcq-btn{padding:5px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}
-      .dcq-btn:hover{background:var(--dsw-alias-bg-layer-2)}
-      .dcq-btn-primary{border-color:transparent;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-weight:600}
-      .dcq-btn-primary:hover{filter:brightness(1.08);background:var(--dsw-alias-brand-primary)}
-      .dcq-btn:disabled{opacity:.5;cursor:default}
-      .dcq-input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px}
-      .dcq-input:focus{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-1px}
-      .dcq-keyprompt{padding:10px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
-      .dcq-keyprompt-title{font-weight:700;font-size:12.5px;margin-bottom:4px}
-      .dcq-keyline{display:flex;gap:8px;align-items:center;margin-top:8px}
-      .dcq-state{padding:30px 16px;text-align:center;font-size:12.5px;color:var(--dsw-alias-label-secondary);line-height:1.6}
-      .dcq-err{color:var(--dsw-alias-state-error-primary)}
-      .dcq-spin{width:16px;height:16px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;margin:0 auto 8px;animation:dcq-spin .8s linear infinite}
-      @keyframes dcq-spin{to{transform:rotate(360deg)}}
+      .ocq-tip-close:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+      .ocq-note{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.55}
+      .ocq-link{color:var(--dsw-alias-brand-primary);text-decoration:none;font-weight:600;font-size:12px}
+      .ocq-link:hover{text-decoration:underline}
+      .ocq-btn{padding:5px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}
+      .ocq-btn:hover{background:var(--dsw-alias-bg-layer-2)}
+      .ocq-btn-primary{border-color:transparent;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-weight:600}
+      .ocq-btn-primary:hover{filter:brightness(1.08);background:var(--dsw-alias-brand-primary)}
+      .ocq-btn:disabled{opacity:.5;cursor:default}
+      .ocq-input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px}
+      .ocq-input:focus{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-1px}
+      .ocq-keyprompt{padding:10px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
+      .ocq-keyprompt-title{font-weight:700;font-size:12.5px;margin-bottom:4px}
+      .ocq-keyline{display:flex;gap:8px;align-items:center;margin-top:8px}
+      .ocq-state{padding:30px 16px;text-align:center;font-size:12.5px;color:var(--dsw-alias-label-secondary);line-height:1.6}
+      .ocq-err{color:var(--dsw-alias-state-error-primary)}
+      .ocq-spin{width:16px;height:16px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;margin:0 auto 8px;animation:ocq-spin .8s linear infinite}
+      @keyframes ocq-spin{to{transform:rotate(360deg)}}
       /* ---- switch: DSH's own geometry (36x20 track, 16px thumb, 120ms slide)
          so this control reads as the same control as the rest of Settings ---- */
-      .dcq-toggle{box-sizing:border-box;position:relative;flex:0 0 auto;width:36px;height:20px;padding:2px;border:0;border-radius:999px;
+      .ocq-toggle{box-sizing:border-box;position:relative;flex:0 0 auto;width:36px;height:20px;padding:2px;border:0;border-radius:999px;
         corner-shape:round;background:var(--dsw-alias-border-l3);cursor:pointer;transition:background 120ms ease}
-      .dcq-toggle[aria-checked="true"]{background:var(--dsw-alias-brand-primary)}
-      .dcq-toggle:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
-      .dcq-toggle-thumb{display:block;width:16px;height:16px;border-radius:50%;corner-shape:round;
+      .ocq-toggle[aria-checked="true"]{background:var(--dsw-alias-brand-primary)}
+      .ocq-toggle:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+      .ocq-toggle-thumb{display:block;width:16px;height:16px;border-radius:50%;corner-shape:round;
         background:var(--dsw-alias-switch-thumb);transition:transform 120ms ease}
-      .dcq-toggle[aria-checked="true"] .dcq-toggle-thumb{background:var(--dsw-alias-label-primary-foreground);transform:translateX(16px)}
+      .ocq-toggle[aria-checked="true"] .ocq-toggle-thumb{background:var(--dsw-alias-label-primary-foreground);transform:translateX(16px)}
       /* ---- slider: brand-filled track with a ringed thumb (native range,
          restyled so WebKit and Gecko both read as a designed control) ---- */
-      .dcq-range{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:2px 0 0;background:transparent;cursor:pointer}
-      .dcq-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;
-        background:linear-gradient(90deg,var(--dsw-alias-brand-primary) 0 var(--dcq-fill,50%),var(--dsw-alias-bg-layer-2) var(--dcq-fill,50%) 100%)}
-      .dcq-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;
+      .ocq-range{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:2px 0 0;background:transparent;cursor:pointer}
+      .ocq-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;
+        background:linear-gradient(90deg,var(--dsw-alias-brand-primary) 0 var(--ocq-fill,50%),var(--dsw-alias-bg-layer-2) var(--ocq-fill,50%) 100%)}
+      .ocq-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;
         background:var(--dsw-alias-label-primary-foreground);border:2px solid var(--dsw-alias-brand-primary);
         box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform 120ms ease}
-      .dcq-range:active::-webkit-slider-thumb{transform:scale(1.12)}
-      .dcq-range::-moz-range-track{height:6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2)}
-      .dcq-range::-moz-range-progress{height:6px;border-radius:999px;background:var(--dsw-alias-brand-primary)}
-      .dcq-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:2px solid var(--dsw-alias-brand-primary);
+      .ocq-range:active::-webkit-slider-thumb{transform:scale(1.12)}
+      .ocq-range::-moz-range-track{height:6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2)}
+      .ocq-range::-moz-range-progress{height:6px;border-radius:999px;background:var(--dsw-alias-brand-primary)}
+      .ocq-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:2px solid var(--dsw-alias-brand-primary);
         background:var(--dsw-alias-label-primary-foreground);box-shadow:0 1px 4px rgba(0,0,0,.3)}
-      .dcq-range:focus-visible{outline:none}
-      .dcq-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent)}
-      .dcq-range:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent)}
-      .dcq-range-value{min-width:44px;justify-content:center;padding:1px 9px;border-radius:999px;font-size:11px;font-variant-numeric:tabular-nums;
+      .ocq-range:focus-visible{outline:none}
+      .ocq-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent)}
+      .ocq-range:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent)}
+      .ocq-range-value{min-width:44px;justify-content:center;padding:1px 9px;border-radius:999px;font-size:11px;font-variant-numeric:tabular-nums;
         background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary)}
-      .dcq-range-scale{display:flex;justify-content:space-between;margin-top:1px;font-size:10.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+      .ocq-range-scale{display:flex;justify-content:space-between;margin-top:1px;font-size:10.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
 
       /* ---- star card: one compact promo row at the top of the settings page ---- */
-      .dcq-star{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+      .ocq-star{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
         border:1px solid var(--dsw-alias-border-l1);
         background:linear-gradient(120deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1)), var(--dsw-alias-bg-layer-1) 62%)}
-      .dcq-star-mark{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;
+      .ocq-star-mark{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;
         color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
-      .dcq-star-main{flex:1;min-width:0}
-      .dcq-star-title{font-weight:700;font-size:13px}
-      .dcq-star-body{font-size:11.5px;color:var(--dsw-alias-label-secondary);margin-top:2px}
-      .dcq-star-btn{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 15px;border-radius:9px;
+      .ocq-star-main{flex:1;min-width:0}
+      .ocq-star-title{font-weight:700;font-size:13px}
+      .ocq-star-body{font-size:11.5px;color:var(--dsw-alias-label-secondary);margin-top:2px}
+      .ocq-star-btn{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 15px;border-radius:9px;
         background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);text-decoration:none;
         font-size:12px;font-weight:700;white-space:nowrap;
         box-shadow:0 3px 12px color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent)}
-      .dcq-star-btn:hover{filter:brightness(1.08)}
-      .dcq-star-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+      .ocq-star-btn:hover{filter:brightness(1.08)}
+      .ocq-star-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 
       /* ---- floating capsule: liquid-glass shell, logo + two progress rows ---- */
-      .dcq-float{position:fixed;z-index:${Z_FLOAT};display:flex;align-items:center;gap:10px;padding:9px 14px 9px 10px;border-radius:16px;cursor:grab;
+      .ocq-float{position:fixed;z-index:${Z_FLOAT};display:flex;align-items:center;gap:10px;padding:9px 14px 9px 10px;border-radius:16px;cursor:grab;
         background:var(--dsw-alias-bg-overlay);
         background:
           linear-gradient(152deg, rgba(255,255,255,.16), rgba(255,255,255,0) 44%, rgba(255,255,255,.05) 100%),
@@ -357,57 +362,57 @@ window.__ModuleLoader__.load({
           inset 0 -1px 0 rgba(0,0,0,.24),
           inset 0 0 14px rgba(255,255,255,.05);
         color:var(--dsw-alias-label-primary);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:10.5px;font-weight:600;touch-action:none;user-select:none}
-      .dcq-float::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+      .ocq-float::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
         background:radial-gradient(120% 80% at 18% 0%, rgba(255,255,255,.22), rgba(255,255,255,0) 58%)}
-      .dcq-float:active{cursor:grabbing}
-      .dcq-float[data-dragging="1"]{box-shadow:0 16px 40px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.32);opacity:.97}
+      .ocq-float:active{cursor:grabbing}
+      .ocq-float[data-dragging="1"]{box-shadow:0 16px 40px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.32);opacity:.97}
       /* Threshold tint: amber from 70%, red from 90%, on the same glass shell. */
-      .dcq-float[data-severity="warn"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 55%,transparent);
+      .ocq-float[data-severity="warn"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 55%,transparent);
         background:linear-gradient(152deg, rgba(255,255,255,.16), rgba(255,255,255,0) 44%, rgba(255,255,255,.05) 100%),
           color-mix(in srgb, var(--dsw-alias-state-warn-primary) 26%, var(--dsw-alias-bg-overlay))}
-      .dcq-float[data-severity="danger"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,transparent);
+      .ocq-float[data-severity="danger"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,transparent);
         background:linear-gradient(152deg, rgba(255,255,255,.16), rgba(255,255,255,0) 44%, rgba(255,255,255,.05) 100%),
           color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, var(--dsw-alias-bg-overlay))}
-      .dcq-float[data-severity="warn"]::after{background:radial-gradient(120% 80% at 18% 0%, rgba(255,196,0,.18), rgba(255,255,255,0) 58%)}
-      .dcq-float[data-severity="danger"]::after{background:radial-gradient(120% 80% at 18% 0%, rgba(242,85,90,.22), rgba(255,255,255,0) 58%)}
-      .dcq-float[data-severity="warn"] .dcq-float-dot{background:var(--dsw-alias-state-warn-primary);box-shadow:0 0 8px color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,transparent)}
-      .dcq-float[data-severity="danger"] .dcq-float-dot{background:var(--dsw-alias-state-error-primary);box-shadow:0 0 8px color-mix(in srgb,var(--dsw-alias-state-error-primary) 65%,transparent)}
-      .dcq-float-mark{width:26px;height:26px;display:grid;place-items:center;flex:none}
-      .dcq-float-mark img{border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-      .dcq-float-bars{display:flex;flex-direction:column;gap:6px;min-width:132px}
-      .dcq-float-row{display:flex;align-items:center;gap:7px;line-height:1;font-variant-numeric:tabular-nums}
-      .dcq-float-tag{width:18px;flex:none;color:var(--dsw-alias-label-secondary);font-size:9.5px;font-weight:700;letter-spacing:.3px;text-align:left}
-      .dcq-float-track{position:relative;flex:1;height:7px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);overflow:visible;box-shadow:inset 0 1px 1px rgba(0,0,0,.2)}
-      .dcq-float-time{position:absolute;z-index:2;top:-2px;bottom:-2px;width:2px;margin-left:-1px;border-radius:1px;
+      .ocq-float[data-severity="warn"]::after{background:radial-gradient(120% 80% at 18% 0%, rgba(255,196,0,.18), rgba(255,255,255,0) 58%)}
+      .ocq-float[data-severity="danger"]::after{background:radial-gradient(120% 80% at 18% 0%, rgba(242,85,90,.22), rgba(255,255,255,0) 58%)}
+      .ocq-float[data-severity="warn"] .ocq-float-dot{background:var(--dsw-alias-state-warn-primary);box-shadow:0 0 8px color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,transparent)}
+      .ocq-float[data-severity="danger"] .ocq-float-dot{background:var(--dsw-alias-state-error-primary);box-shadow:0 0 8px color-mix(in srgb,var(--dsw-alias-state-error-primary) 65%,transparent)}
+      .ocq-float-mark{width:26px;flex:none;align-self:stretch;position:relative}
+      .ocq-float-mark svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+      .ocq-float-bars{display:flex;flex-direction:column;gap:6px;min-width:132px}
+      .ocq-float-row{display:flex;align-items:center;gap:7px;line-height:1;font-variant-numeric:tabular-nums}
+      .ocq-float-tag{width:18px;flex:none;color:var(--dsw-alias-label-secondary);font-size:9.5px;font-weight:700;letter-spacing:.3px;text-align:left}
+      .ocq-float-track{position:relative;flex:1;height:7px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);overflow:visible;box-shadow:inset 0 1px 1px rgba(0,0,0,.2)}
+      .ocq-float-time{position:absolute;z-index:2;top:-2px;bottom:-2px;width:2px;margin-left:-1px;border-radius:1px;
         background:var(--dsw-alias-state-business-primary);pointer-events:none}
-      .dcq-float-time[data-ahead="1"]{background:var(--dsw-alias-state-error-primary)}
+      .ocq-float-time[data-ahead="1"]{background:var(--dsw-alias-state-error-primary)}
       /* Compact capsule: no icon, no labels, no percentages — just the two
          window bars, a little shorter and narrower. */
-      .dcq-float[data-mini="1"]{padding:7px 9px;border-radius:18px;gap:6px}
+      .ocq-float[data-mini="1"]{padding:7px 9px;border-radius:18px;gap:6px}
       /* Compact capsule keeps a small logo (≈0.56 of the pill height) and the
          severity dot; only the labels and percentages are gone. */
-      .dcq-float[data-mini="1"] .dcq-float-mark{width:20px;height:20px}
-      .dcq-float[data-mini="1"] .dcq-float-bars{min-width:0;gap:5px}
+      .ocq-float[data-mini="1"] .ocq-float-mark{width:20px}
+      .ocq-float[data-mini="1"] .ocq-float-bars{min-width:0;gap:5px}
       /* Round caps on both ends of both rows. The floor keeps a 1-3% fill from
          collapsing into a square sliver: at 5px tall the cap needs ~6px. */
-      .dcq-float[data-mini="1"] .dcq-float-track{flex:none;width:62px;height:5px;border-radius:999px}
-      .dcq-float[data-mini="1"] .dcq-float-fill{border-radius:999px}
+      .ocq-float[data-mini="1"] .ocq-float-track{flex:none;width:62px;height:5px;border-radius:999px}
+      .ocq-float[data-mini="1"] .ocq-float-fill{border-radius:999px}
       /* The elapsed-time tick stays a thin line with its own 1.5px rounding. */
-      .dcq-float[data-mini="1"] .dcq-float-time{top:-1px;bottom:-1px;width:3px;margin-left:-1.5px;border-radius:1.5px}
-      .dcq-float-track.dcq-skel{position:relative;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
-      .dcq-float-track.dcq-skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
-        background:linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);animation:dcq-shimmer 1.2s ease-in-out infinite}
-      @keyframes dcq-shimmer{to{transform:translateX(100%)}}
-      .dcq-float-err{color:var(--dsw-alias-state-error-primary)}
-      .dcq-float-fill{display:block;height:100%;border-radius:999px;transition:width .5s ease;box-shadow:0 0 6px color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent)}
-      .dcq-float-pct{min-width:27px;text-align:right;color:var(--dsw-alias-label-secondary);font-size:10px}
-      .dcq-float-credit{font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
-      .dcq-float-dot{width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-brand-primary);flex:none;transition:opacity .2s;box-shadow:0 0 6px color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent)}
-      .dcq-float-dot[data-loading="1"]{animation:dcq-pulse 1s ease-in-out infinite}
-      @keyframes dcq-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+      .ocq-float[data-mini="1"] .ocq-float-time{top:-1px;bottom:-1px;width:3px;margin-left:-1.5px;border-radius:1.5px}
+      .ocq-float-track.ocq-skel{position:relative;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
+      .ocq-float-track.ocq-skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+        background:linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);animation:ocq-shimmer 1.2s ease-in-out infinite}
+      @keyframes ocq-shimmer{to{transform:translateX(100%)}}
+      .ocq-float-err{color:var(--dsw-alias-state-error-primary)}
+      .ocq-float-fill{display:block;height:100%;border-radius:999px;transition:width .5s ease;box-shadow:0 0 6px color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent)}
+      .ocq-float-pct{min-width:27px;text-align:right;color:var(--dsw-alias-label-secondary);font-size:10px}
+      .ocq-float-credit{font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+      .ocq-float-dot{width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-brand-primary);flex:none;transition:opacity .2s;box-shadow:0 0 6px color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent)}
+      .ocq-float-dot[data-loading="1"]{animation:ocq-pulse 1s ease-in-out infinite}
+      @keyframes ocq-pulse{0%,100%{opacity:1}50%{opacity:.25}}
 
       /* ---- popover: deeper glass shell ---- */
-      .dcq-pop{position:fixed;z-index:${Z_POP};width:320px;max-height:min(70vh,540px);overflow-y:auto;overflow-x:hidden;
+      .ocq-pop{position:fixed;z-index:${Z_POP};width:320px;max-height:min(70vh,540px);overflow-y:auto;overflow-x:hidden;
         display:flex;flex-direction:column;gap:9px;
         background:var(--dsw-alias-bg-overlay);
         background:
@@ -424,31 +429,31 @@ window.__ModuleLoader__.load({
           inset 0 1px 0 rgba(255,255,255,.24),
           inset 0 -1px 0 rgba(0,0,0,.20);
         padding:12px 13px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px}
-      .dcq-pop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+      .ocq-pop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
         background:radial-gradient(130% 70% at 14% 0%, rgba(255,255,255,.18), rgba(255,255,255,0) 60%)}
-      .dcq-pop .dcq-card{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 46%, transparent);
+      .ocq-pop .ocq-card{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 46%, transparent);
         border-color:rgba(255,255,255,.10)}
-      .dcq-pop .dcq-stat{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 34%, transparent);
+      .ocq-pop .ocq-stat{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 34%, transparent);
         border-color:rgba(255,255,255,.08)}
       @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-        .dcq-float{background:var(--dsw-alias-bg-overlay)}
-        .dcq-pop{background:var(--dsw-alias-bg-overlay)}
-        .dcq-pop .dcq-card{background:var(--dsw-alias-bg-layer-1)}
-        .dcq-pop .dcq-stat{background:var(--dsw-alias-bg-layer-1)}
+        .ocq-float{background:var(--dsw-alias-bg-overlay)}
+        .ocq-pop{background:var(--dsw-alias-bg-overlay)}
+        .ocq-pop .ocq-card{background:var(--dsw-alias-bg-layer-1)}
+        .ocq-pop .ocq-stat{background:var(--dsw-alias-bg-layer-1)}
       }
-      .dcq-pop-head{display:flex;align-items:center;gap:8px}
-      .dcq-pop-title{font-weight:700;font-size:13.5px}
-      .dcq-pop-sub{font-size:11px;color:var(--dsw-alias-label-secondary)}
-      .dcq-pop-spacer{flex:1}
-      .dcq-pop .dcq-icon-btn{width:24px;height:24px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:grid;place-items:center;font-size:13px;line-height:1}
-      .dcq-pop .dcq-icon-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-      .dcq-pop .dcq-card{padding:10px 11px;border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
-      .dcq-pop .dcq-big{font-size:21px}
-      .dcq-pop .dcq-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-      .dcq-pop .dcq-stat{padding:7px 4px}
-      .dcq-pop .dcq-stat-num{font-size:14px}
-      .dcq-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
-      @media (prefers-reduced-motion: reduce){.dcq-bar-fill{transition:none}.dcq-spin{animation:none}}
+      .ocq-pop-head{display:flex;align-items:center;gap:8px}
+      .ocq-pop-title{font-weight:700;font-size:13.5px}
+      .ocq-pop-sub{font-size:11px;color:var(--dsw-alias-label-secondary)}
+      .ocq-pop-spacer{flex:1}
+      .ocq-pop .ocq-icon-btn{width:24px;height:24px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:grid;place-items:center;font-size:13px;line-height:1}
+      .ocq-pop .ocq-icon-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+      .ocq-pop .ocq-card{padding:10px 11px;border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
+      .ocq-pop .ocq-big{font-size:21px}
+      .ocq-pop .ocq-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .ocq-pop .ocq-stat{padding:7px 4px}
+      .ocq-pop .ocq-stat-num{font-size:14px}
+      .ocq-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
+      @media (prefers-reduced-motion: reduce){.ocq-bar-fill{transition:none}.ocq-spin{animation:none}}
     `
 
     // ---------- shared store ----------
@@ -462,10 +467,8 @@ window.__ModuleLoader__.load({
       popoverOpen: false,
       widgetHidden: false,
       miniCapsule: false,
-      planOverride: '',
       position: null,
       capsuleRect: null,
-      planSaving: false,
       keyMessage: '',
       listeners: new Set(),
       emit() {
@@ -501,7 +504,6 @@ window.__ModuleLoader__.load({
     store.miniCapsule = readLocal(MINI_KEY) === true
     store.miniTipDismissed = readLocal(TIP_KEY) === true
     store.position = readLocal(POS_KEY)
-    store.planOverride = readLocal(PLAN_KEY) || ''
     store.refreshMs = clampRefresh(readLocal(REFRESH_KEY) ?? REFRESH_DEFAULT)
 
     function useStore() {
@@ -524,7 +526,6 @@ window.__ModuleLoader__.load({
       try {
         const params = new URLSearchParams()
         if (force) params.set('refresh', '1')
-        if (store.planOverride) params.set('plan', store.planOverride)
         const query = params.toString()
         const response = await fetch(`${REPORT}${query ? `?${query}` : ''}`, {
           headers: { accept: 'application/json' },
@@ -583,13 +584,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function setPlanOverride(value) {
-      store.set({ planOverride: value })
-      writeLocal(PLAN_KEY, value)
-      store.set({ planSaving: true })
-      loadReport(true).finally(() => store.set({ planSaving: false }))
-    }
-
     function togglePopover() {
       const open = !store.popoverOpen
       store.set({ popoverOpen: open })
@@ -605,10 +599,11 @@ window.__ModuleLoader__.load({
     // ---------- formatting ----------
     function credits(value) {
       if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
-      return Number.isInteger(value) ? String(value) : value.toFixed(2)
+      if (value !== 0 && Math.abs(value) < 0.01) return `$${value.toFixed(4)}`
+      return `$${value.toFixed(2)}`
     }
     function money(value) {
-      return typeof value === 'number' ? `$${value.toFixed(Math.abs(value) < 10 ? 2 : 1)}` : '—'
+      return credits(value)
     }
     function compact(value) {
       if (typeof value !== 'number') return '—'
@@ -657,8 +652,22 @@ window.__ModuleLoader__.load({
       }
       return `${tr('leftPrefix')} ${body}${tr('leftSuffix')}`.replace(/\s+/g, ' ').trim()
     }
+    // How much of a usage window has elapsed; the tick on the bar. The Host
+    // sends the API's resetsAt, so no fixed-window approximation
+    // from a fixed window length is needed.
+    function elapsedOf(data, now, fallbackMs) {
+      if (!data || !data.resetAt) return null
+      const start = data.periodStart
+        ? Date.parse(data.periodStart)
+        : fallbackMs > 0
+          ? Date.parse(data.resetAt) - fallbackMs
+          : NaN
+      const end = Date.parse(data.resetAt)
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
+      return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))
+    }
     // One threshold pair for every gauge: amber at 70%, red at 90%. The bars,
-    // the credit number and the capsule tint all read the same two numbers.
+    // the bar fills and the capsule tint all read the same two numbers.
     const WARN_PERCENT = 70
     const DANGER_PERCENT = 90
 
@@ -669,15 +678,13 @@ window.__ModuleLoader__.load({
       return 'var(--dsw-alias-brand-primary)'
     }
 
-    /** Worst of credits / 5-hour / weekly, so the capsule shows the hottest gauge. */
+    /** Worst of the three Go usage windows. */
     function severityFor(report) {
       if (!report) return null
-      const windows = report.windows || {}
-      const values = [
-        report.credits && report.credits.percent,
-        windows.fiveHour && windows.fiveHour.percent,
-        windows.weekly && windows.weekly.percent,
-      ].filter((value) => typeof value === 'number' && Number.isFinite(value))
+      const go = report.goUsage && report.goUsage.windows
+      const values = (go ? [go.rolling, go.weekly, go.monthly].filter(Boolean) : [])
+        .map((window) => window.percent)
+        .filter((value) => typeof value === 'number' && Number.isFinite(value))
       if (!values.length) return null
       const worst = Math.max(...values)
       if (worst >= DANGER_PERCENT) return 'danger'
@@ -685,34 +692,35 @@ window.__ModuleLoader__.load({
       return 'ok'
     }
 
-    const PLAN_OPTIONS = [
-      ['', 'auto'],
-      ['individual-go', 'Go'],
-      ['individual-goat', 'GOAT'],
-      ['individual-pro', 'Pro'],
-      ['individual-pro-v1', 'Pro (v1)'],
-      ['individual-max', 'Max'],
-      ['individual-ultra', 'Ultra'],
-      ['teams-pro', 'Teams Pro'],
-      ['individual-provider', 'Provider'],
-    ]
+    /** The three Go usage meters: rolling 5-hour, weekly and monthly. */
+    function windowGauges(report, tr) {
+      const go = report && report.goUsage && report.goUsage.available && report.goUsage.windows
+      if (!go) return []
+      return [
+        { key: 'rolling', tag: '5H', label: tr('fiveHour'), data: go.rolling, windowMs: 5 * 3600000, countdownMode: 'hms' },
+        { key: 'weekly', tag: 'W', label: tr('weekly'), data: go.weekly, windowMs: 7 * 86400000, countdownMode: 'dhms' },
+        { key: 'monthly', tag: 'M', label: tr('monthly'), data: go.monthly, windowMs: 30 * 86400000, countdownMode: 'dhms' },
+      ].filter((gauge) => gauge.data)
+    }
 
     function Icon({ size }) {
       const s = size || 15
-      return h('img', {
-        src: LOGO,
+      // Official OpenCode mark, inlined so the client needs no asset route.
+      // `currentColor` makes it read on both light and dark DSH themes.
+      return h('svg', {
+        viewBox: '0 0 240 300',
         width: s,
-        height: s,
-        alt: '',
+        height: Math.round(s * 1.25),
+        fill: 'currentColor',
         'aria-hidden': 'true',
-        draggable: false,
         style: {
           display: 'block',
           flex: 'none',
-          borderRadius: Math.max(3, Math.round(s * 0.24)),
-          objectFit: 'contain',
         },
-      })
+      },
+        h('path', { d: 'M180 240H60V120H180V240Z', fillOpacity: 0.2 }),
+        h('path', { d: 'M180 60H60V240H180V60ZM240 300H0V0H240V300Z', fillRule: 'evenodd' }),
+      )
     }
 
     /** Worst-of tone for a gauge, shared by fills and the big number. */
@@ -747,17 +755,17 @@ window.__ModuleLoader__.load({
       const ahead = time !== null && typeof percent === 'number' && percent - time > 1
       return h(
         'div',
-        { className: 'dcq-bar', style: height ? { height } : undefined, title: time === null ? undefined : timeTitle },
-        time === null ? null : h('div', { className: 'dcq-bar-elapsed', style: { width: `${time}%` } }),
+        { className: 'ocq-bar', style: height ? { height } : undefined, title: time === null ? undefined : timeTitle },
+        time === null ? null : h('div', { className: 'ocq-bar-elapsed', style: { width: `${time}%` } }),
         h('div', {
-          className: 'dcq-bar-fill',
+          className: 'ocq-bar-fill',
           'data-tone': toneName(percent),
           style: { width: fillWidth(percent, 2), background: fillColor(percent) },
         }),
         time === null
           ? null
           : h('span', {
-              className: 'dcq-bar-time',
+              className: 'ocq-bar-time',
               'data-ahead': ahead ? '1' : '0',
               style: { left: `${time}%` },
               'aria-hidden': 'true',
@@ -797,16 +805,16 @@ window.__ModuleLoader__.load({
       const now = useNow(countdownMode === 'hms' ? 1000 : 30000)
       if (!data) return null
       const percent = data.percent || 0
-      const timePercent =
-        data.resetAt && windowMs ? Math.min(100, Math.max(0, ((now - (data.resetAt - windowMs)) / windowMs) * 100)) : null
+      const timePercent = elapsedOf(data, now, windowMs)
+      const hasMoney = typeof data.used === 'number' && typeof data.cap === 'number'
       return h(
         'div',
         { style: { marginTop: compactMode ? 6 : 10 } },
         h(
           'div',
-          { className: 'dcq-meta' },
+          { className: 'ocq-meta' },
           h('span', { style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } }, label),
-          h('span', null, `${credits(data.used)} / ${credits(data.cap)} ${tr('creditsUnit')}`),
+          h('span', null, hasMoney ? `${credits(data.used)} / ${credits(data.cap)}` : `${Math.round(percent)}%`),
         ),
         h(Bar, {
           percent,
@@ -816,17 +824,25 @@ window.__ModuleLoader__.load({
         }),
         h(
           'div',
-          { className: 'dcq-meta', style: { fontSize: 10.5 } },
+          { className: 'ocq-meta', style: { fontSize: 10.5 } },
           h(
             'span',
             null,
-            // A window that just rolled over can arrive without `resetAt`. Show
+            // A period that just rolled over can arrive without `resetAt`. Show
             // the label with a dash instead of dropping the whole line, which
             // reads as "this window has no data".
             data.resetAt ? `${tr('windowReset')} ${clock(data.resetAt)} · ` : `${tr('windowReset')} —`,
-            data.resetAt ? h(Countdown, { ms: data.resetAt, tr, mode: countdownMode, now }) : '',
+            data.resetAt ? h(Countdown, { ms: Date.parse(data.resetAt), tr, mode: countdownMode, now }) : '',
           ),
-          h('span', { style: { color: data.exceeded ? 'var(--dsw-alias-state-error-primary)' : 'inherit' } }, `${Math.round(percent)}%`),
+          h(
+            'span',
+            null,
+            data.rateLimited
+              ? tr('rateLimited')
+              : data.scope
+                ? `${Math.round(percent)}% · ${data.scope === 'each' ? tr('scopeEach') : tr('scopeCombined')}`
+                : `${Math.round(percent)}%`,
+          ),
         ),
       )
     }
@@ -841,14 +857,14 @@ window.__ModuleLoader__.load({
       const message = store.keyMessage
       return h(
         'div',
-        { className: 'dcq-keyprompt' },
-        h('div', { className: 'dcq-keyprompt-title' }, tr('keyPromptTitle')),
-        h('div', { className: 'dcq-note' }, tr('keyPromptHint')),
+        { className: 'ocq-keyprompt' },
+        h('div', { className: 'ocq-keyprompt-title' }, tr('keyPromptTitle')),
+        h('div', { className: 'ocq-note' }, tr('keyPromptHint')),
         h(
           'div',
-          { className: 'dcq-keyline' },
+          { className: 'ocq-keyline' },
           h('input', {
-            className: 'dcq-input',
+            className: 'ocq-input',
             type: 'password',
             autoComplete: 'off',
             spellCheck: false,
@@ -862,7 +878,7 @@ window.__ModuleLoader__.load({
           h(
             'button',
             {
-              className: 'dcq-btn dcq-btn-primary',
+              className: 'ocq-btn ocq-btn-primary',
               type: 'button',
               disabled: !draft.trim(),
               onClick: () => saveKey(draft.trim()).then(() => setDraft('')),
@@ -873,11 +889,11 @@ window.__ModuleLoader__.load({
         message
           ? h(
               'div',
-              { className: 'dcq-note', style: { marginTop: 6 }, 'data-error': message.startsWith('error:') ? '1' : '0' },
+              { className: 'ocq-note', style: { marginTop: 6 }, 'data-error': message.startsWith('error:') ? '1' : '0' },
               message === 'saved' ? tr('apiKeySaved') : `${tr('error')}: ${message.slice(6)}`,
             )
           : null,
-        h('div', { className: 'dcq-note', style: { marginTop: 8 } }, tr('keyPromptWhere')),
+        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('keyPromptWhere')),
       )
     }
 
@@ -885,19 +901,19 @@ window.__ModuleLoader__.load({
       const noKey = error === 'NO_KEY'
       return h(
         'div',
-        { className: 'dcq-state' },
-        noKey ? h('div', null, tr('noKey')) : h('div', { className: 'dcq-err' }, `${tr('error')}: ${error}`),
-        h('button', { className: 'dcq-btn', type: 'button', style: { marginTop: 10 }, onClick: onRetry }, tr('retry')),
+        { className: 'ocq-state' },
+        noKey ? h('div', null, tr('noKey')) : h('div', { className: 'ocq-err' }, `${tr('error')}: ${error}`),
+        h('button', { className: 'ocq-btn', type: 'button', style: { marginTop: 10 }, onClick: onRetry }, tr('retry')),
       )
     }
 
     function sourceLabel(source, tr) {
       if (!source) return ''
       const text = String(source).toLowerCase()
-      if (text.includes('file')) return tr('srcFile')
+      if (text.includes('auth.json') || text.includes('cli')) return tr('srcCli')
+      if (text.includes('credential') || text.includes('file')) return tr('srcFile')
       if (text.includes('env')) return tr('srcEnv')
       if (text.includes('config')) return tr('srcConfig')
-      if (text.includes('auth.json') || text.includes('cli')) return tr('srcCli')
       return source
     }
 
@@ -909,14 +925,14 @@ window.__ModuleLoader__.load({
       const configured = status ? status.configured : null
       return h(
         'div',
-        { className: 'dcq-card' },
+        { className: 'ocq-card' },
         h(
           'div',
-          { className: 'dcq-card-head' },
-          h('div', { className: 'dcq-card-title' }, tr('apiKey')),
+          { className: 'ocq-card-head' },
+          h('div', { className: 'ocq-card-title' }, tr('apiKey')),
           h(
             'span',
-            { className: 'dcq-meta' },
+            { className: 'ocq-meta' },
             configured === null
               ? ''
               : h('span', { style: { color: configured ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-warn-primary)' } }, configured ? tr('apiKeyConfigured') : tr('apiKeyMissing')),
@@ -924,15 +940,15 @@ window.__ModuleLoader__.load({
         ),
         h(
           'div',
-          { className: 'dcq-note' },
+          { className: 'ocq-note' },
           status && status.source ? `${tr('apiKeySource')}: ${sourceLabel(status.source, tr)}` : '',
           status && status.writable ? ` · ${tr('apiKeyWritable')}` : status && status.configured ? ` · ${tr('apiKeyReadonly')}` : '',
         ),
         h(
           'div',
-          { className: 'dcq-keyline' },
+          { className: 'ocq-keyline' },
           h('input', {
-            className: 'dcq-input',
+            className: 'ocq-input',
             type: 'password',
             autoComplete: 'off',
             spellCheck: false,
@@ -948,7 +964,7 @@ window.__ModuleLoader__.load({
           h(
             'button',
             {
-              className: 'dcq-btn dcq-btn-primary',
+              className: 'ocq-btn ocq-btn-primary',
               type: 'button',
               disabled: !draft.trim(),
               onClick: () => saveKey(draft.trim()).then(() => setDraft('')),
@@ -956,59 +972,47 @@ window.__ModuleLoader__.load({
             tr('apiKeySave'),
           ),
           status && status.writable
-            ? h('button', { className: 'dcq-btn', type: 'button', onClick: () => clearKey() }, tr('apiKeyClear'))
+            ? h('button', { className: 'ocq-btn', type: 'button', onClick: () => clearKey() }, tr('apiKeyClear'))
             : null,
         ),
-        h('div', { className: 'dcq-note', style: { marginTop: 8 } }, tr('apiKeyHint')),
+        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('apiKeyHint')),
         message
           ? h(
               'div',
-              { className: 'dcq-note', style: { marginTop: 6 }, 'data-error': message.startsWith('error:') ? '1' : '0' },
+              { className: 'ocq-note', style: { marginTop: 6 }, 'data-error': message.startsWith('error:') ? '1' : '0' },
               message === 'saved' ? tr('apiKeySaved') : message === 'cleared' ? tr('apiKeyCleared') : `${tr('error')}: ${message.slice(6)}`,
             )
           : null,
       )
     }
 
-    function PlanCard({ tr }) {
+    function WorkspaceCard({ tr }) {
       useStore()
       const report = store.report
-      const plan = report && report.plan
+      if (!report) return null
+      const credential = report.credential || {}
+      const scopes = Array.isArray(credential.scopes) ? credential.scopes : []
       return h(
         'div',
-        { className: 'dcq-card' },
+        { className: 'ocq-card' },
         h(
           'div',
-          { className: 'dcq-card-head' },
-          h('div', { className: 'dcq-card-title' }, tr('plan')),
-          report && plan && plan.name ? h('span', { className: 'dcq-chip' }, plan.name) : null,
+          { className: 'ocq-card-head' },
+          h('div', { className: 'ocq-card-title' }, tr('workspace')),
+          credential.role ? h('span', { className: 'ocq-chip' }, credential.role) : null,
         ),
         h(
           'div',
-          { className: 'dcq-row' },
-          h('span', { className: 'dcq-row-label' }, tr('planTier')),
-          h(
-            'select',
-            {
-              className: 'dcq-input',
-              style: { flex: '0 0 190px', padding: '5px 8px' },
-              value: store.planOverride,
-              disabled: store.planSaving,
-              onChange: (event) => setPlanOverride(event.target.value),
-            },
-            PLAN_OPTIONS.map(([value, label]) =>
-              h('option', { key: value || 'auto', value }, value === '' ? tr('planAuto') : label),
-            ),
-          ),
+          { className: 'ocq-row' },
+          h('span', { className: 'ocq-row-label' }, tr('workspace')),
+          h('span', { className: 'ocq-row-val' }, (report.workspace && report.workspace.name) || '—'),
         ),
-        plan && plan.credits
-          ? h(
-              'div',
-              { className: 'dcq-meta', style: { marginTop: 8 } },
-              h('span', null, `${tr('planCaps')} ${credits(plan.fiveHourCap)} / ${credits(plan.weeklyCap)} ${tr('creditsUnit')}`),
-              h('span', null, plan.source === 'override' ? tr('planOverride') : tr('planAuto')),
-            )
-          : h('div', { className: 'dcq-meta', style: { marginTop: 8 } }, tr('planAuto')),
+        h(
+          'div',
+          { className: 'ocq-row' },
+          h('span', { className: 'ocq-row-label' }, tr('permissions')),
+          h('span', { className: 'ocq-row-val', style: { fontSize: 11, textAlign: 'right' } }, scopes.length ? scopes.join(', ') : '—'),
+        ),
       )
     }
 
@@ -1016,104 +1020,85 @@ window.__ModuleLoader__.load({
       useStore()
       const report = store.report
       if (!report) return null
-      const credit = report.credits
-      const windows = report.windows
       const summary = report.summary
-      const now = Date.now()
-      const periodPercent = (() => {
-        if (!summary || !summary.periodStart || !summary.periodEnd) return null
-        const start = Date.parse(summary.periodStart)
-        const end = Date.parse(summary.periodEnd)
-        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
-        return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))
-      })()
       const cards = []
       cards.push(
         h(
           'div',
-          { className: 'dcq-card', key: 'credit' },
-          h('div', { className: 'dcq-card-head' }, h('div', { className: 'dcq-card-title' }, tr('credit'))),
-          h(
-            'div',
-            { className: 'dcq-bigline' },
-            h('span', { className: 'dcq-big', style: { color: toneVar(credit && credit.percent) } }, credits(credit && credit.remaining)),
-            credit && credit.total ? h('span', { className: 'dcq-big-unit' }, `/ ${credits(credit.total)} ${tr('creditsUnit')}`) : null,
-          ),
-          h(Bar, {
-            percent: credit && credit.percent,
-            timePercent: periodPercent,
-            timeTitle: periodPercent === null ? undefined : `${tr('timeProgress')} ${Math.round(periodPercent)}%`,
-          }),
-          h(
-            'div',
-            { className: 'dcq-meta' },
-            h('span', null, `${tr('usedOf')} ${credits(credit && credit.used)} / ${credits(credit && credit.total)} ${tr('creditsUnit')}`),
-            h('span', null, credit && credit.percent !== null && credit.percent !== undefined ? `${credit.percent}%` : ''),
-          ),
-          summary && summary.periodEnd
-            ? h(
-                'div',
-                { className: 'dcq-meta', style: { marginTop: 4 } },
-                h(
-                  'span',
-                  null,
-                  summary.periodStart
-                    ? `${tr('periodRange')} ${shortDate(summary.periodStart)} – ${shortDate(summary.periodEnd)} · ${futureText(Date.parse(summary.periodEnd), tr)}`
-                    : `${tr('renew')} ${shortDate(summary.periodEnd)} · ${futureText(Date.parse(summary.periodEnd), tr)}`,
-                ),
-              )
-            : null,
-          credit && (credit.purchased || credit.free)
-            ? h(
-                'div',
-                { className: 'dcq-meta', style: { marginTop: 4 } },
-                h('span', null, tr('extraCredits')),
-                h('span', null, `${credits(credit.purchased || 0)} + ${credits(credit.free || 0)} ${tr('creditsUnit')}`),
-              )
-            : null,
-        ),
-      )
-      cards.push(
-        h(
-          'div',
-          { className: 'dcq-card', key: 'windows' },
-          h('div', { className: 'dcq-card-head' }, h('div', { className: 'dcq-card-title' }, tr('windows'))),
-          windows && windows.limited
+          { className: 'ocq-card', key: 'windows' },
+          h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('windows'))),
+          windowGauges(report, tr).length
             ? h(
                 React.Fragment,
                 null,
-                h(Meter, { label: tr('fiveHour'), data: windows.fiveHour, tr, compactMode: small, countdownMode: 'hms', windowMs: 5 * 3600000 }),
-                h(Meter, { label: tr('weekly'), data: windows.weekly, tr, compactMode: small, countdownMode: 'dhms', windowMs: 7 * 86400000 }),
+                ...windowGauges(report, tr).map((gauge) =>
+                  h(Meter, {
+                    key: gauge.key,
+                    label: gauge.label,
+                    data: gauge.data,
+                    tr,
+                    compactMode: small,
+                    countdownMode: gauge.countdownMode,
+                    windowMs: gauge.windowMs,
+                  }),
+                ),
               )
-            : h('div', { className: 'dcq-note' }, tr('noWindows')),
+            : h('div', { className: 'ocq-note' }, report.goUsage && report.goUsage.error ? tr('windowsUnavailable') : tr('noWindows')),
         ),
       )
       if (summary) {
         cards.push(
           h(
             'div',
-            { className: 'dcq-card', key: 'period' },
+            { className: 'ocq-card', key: 'period' },
             h(
               'div',
-              { className: 'dcq-card-head' },
-              h('div', { className: 'dcq-card-title' }, tr('period')),
-              h('span', { className: 'dcq-meta' }, tr('autoRefresh')),
+              { className: 'ocq-card-head' },
+              h('div', { className: 'ocq-card-title' }, tr('period')),
+              h('span', { className: 'ocq-meta' }, `${summary.range} · ${tr('autoRefresh')}`),
             ),
             h(
               'div',
-              { className: 'dcq-grid', style: small ? undefined : { gridTemplateColumns: 'repeat(4, minmax(0,1fr))' } },
-              h('div', { className: 'dcq-stat' }, h('div', { className: 'dcq-stat-num' }, compact(summary.count)), h('div', { className: 'dcq-stat-lbl' }, tr('requests'))),
-              h('div', { className: 'dcq-stat' }, h('div', { className: 'dcq-stat-num' }, summary.successRate !== null ? `${summary.successRate}%` : '—'), h('div', { className: 'dcq-stat-lbl' }, tr('success'))),
-              h('div', { className: 'dcq-stat' }, h('div', { className: 'dcq-stat-num' }, money(summary.cost)), h('div', { className: 'dcq-stat-lbl' }, tr('cost'))),
+              { className: 'ocq-grid', style: small ? undefined : { gridTemplateColumns: 'repeat(4, minmax(0,1fr))' } },
+              h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, compact(summary.count)), h('div', { className: 'ocq-stat-lbl' }, tr('requests'))),
+              h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, String(summary.days)), h('div', { className: 'ocq-stat-lbl' }, tr('success'))),
+              h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, money(summary.cost)), h('div', { className: 'ocq-stat-lbl' }, tr('cost'))),
               small
                 ? null
-                : h('div', { className: 'dcq-stat' }, h('div', { className: 'dcq-stat-num' }, compact(summary.tokens)), h('div', { className: 'dcq-stat-lbl' }, 'tokens')),
+                : h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, compact(summary.tokens)), h('div', { className: 'ocq-stat-lbl' }, tr('tokens'))),
             ),
             h(
               'div',
-              { className: 'dcq-row', style: { marginTop: 6 } },
-              h('span', { className: 'dcq-row-label' }, tr('tokens')),
-              h('span', { className: 'dcq-row-val' }, `${compact(summary.tokensIn)} / ${compact(summary.tokensOut)}`),
+              { className: 'ocq-row', style: { marginTop: 6 } },
+              h('span', { className: 'ocq-row-label' }, tr('tokens')),
+              h('span', { className: 'ocq-row-val' }, `${compact(summary.tokensIn)} / ${compact(summary.tokensOut)}`),
+            ),
+          ),
+        )
+      }
+      if (!summary) {
+        cards.push(
+          h(
+            'div',
+            { className: 'ocq-card', key: 'usage-error' },
+            h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('period'))),
+            h('div', { className: 'ocq-note ocq-err' }, tr('usageUnavailable')),
+          ),
+        )
+      }
+      if (!small && report.models && report.models.length) {
+        cards.push(
+          h(
+            'div',
+            { className: 'ocq-card', key: 'models' },
+            h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('models'))),
+            ...report.models.map((entry) =>
+              h(
+                'div',
+                { className: 'ocq-row', key: `${entry.provider}|${entry.model}` },
+                h('span', { className: 'ocq-row-label', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, `${entry.provider || ''} · ${entry.model}`),
+                h('span', { className: 'ocq-row-val' }, `${credits(entry.cost)} · ${compact(entry.requests)}`),
+              ),
             ),
           ),
         )
@@ -1137,10 +1122,10 @@ window.__ModuleLoader__.load({
     function StarCard({ tr }) {
       return h(
         'div',
-        { className: 'dcq-star' },
+        { className: 'ocq-star' },
         h(
           'span',
-          { className: 'dcq-star-mark', 'aria-hidden': 'true' },
+          { className: 'ocq-star-mark', 'aria-hidden': 'true' },
           h(
             'svg',
             { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'currentColor', style: { display: 'block' } },
@@ -1149,13 +1134,13 @@ window.__ModuleLoader__.load({
         ),
         h(
           'div',
-          { className: 'dcq-star-main' },
-          h('div', { className: 'dcq-star-title' }, tr('starTitle')),
-          h('div', { className: 'dcq-star-body' }, tr('starBody')),
+          { className: 'ocq-star-main' },
+          h('div', { className: 'ocq-star-title' }, tr('starTitle')),
+          h('div', { className: 'ocq-star-body' }, tr('starBody')),
         ),
         h(
           'a',
-          { className: 'dcq-star-btn', href: REPO, target: '_blank', rel: 'noreferrer', title: REPO },
+          { className: 'ocq-star-btn', href: REPO, target: '_blank', rel: 'noreferrer', title: REPO },
           h(GitHubMark, { size: 14 }),
           h('span', null, tr('starCta')),
         ),
@@ -1165,11 +1150,11 @@ window.__ModuleLoader__.load({
     function LastUpdated({ tr, now, refreshing, onRefresh }) {
       return h(
         'span',
-        { className: 'dcq-meta', style: { gap: 8 } },
+        { className: 'ocq-meta', style: { gap: 8 } },
         refreshing
           ? h('span', null, tr('refreshing'))
           : h('span', null, store.lastFetch ? `${tr('updated')} ${relative(store.lastFetch, tr, now)}` : ''),
-        h('button', { className: 'dcq-btn', type: 'button', style: { padding: '3px 10px', fontSize: 11 }, onClick: onRefresh, disabled: refreshing }, tr('refresh')),
+        h('button', { className: 'ocq-btn', type: 'button', style: { padding: '3px 10px', fontSize: 11 }, onClick: onRefresh, disabled: refreshing }, tr('refresh')),
       )
     }
 
@@ -1195,22 +1180,22 @@ window.__ModuleLoader__.load({
       // instead of at the bottom of the page.
       const widgetCard = h(
         'div',
-        { className: 'dcq-card' },
+        { className: 'ocq-card' },
         h(
           'div',
-          { className: 'dcq-card-head' },
-          h('div', { className: 'dcq-card-title' }, tr('widget')),
-          h('span', { className: 'dcq-new' }, tr('badgeNew')),
+          { className: 'ocq-card-head' },
+          h('div', { className: 'ocq-card-title' }, tr('widget')),
+          h('span', { className: 'ocq-new' }, tr('badgeNew')),
         ),
         h(
           'div',
-          { className: 'dcq-row', style: { padding: '2px 0' } },
-          h('span', { className: 'dcq-row-label' }, tr('widgetShow')),
+          { className: 'ocq-row', style: { padding: '2px 0' } },
+          h('span', { className: 'ocq-row-label' }, tr('widgetShow')),
           h(
             'button',
             {
               type: 'button',
-              className: 'dcq-toggle',
+              className: 'ocq-toggle',
               role: 'switch',
               'aria-checked': hidden ? 'false' : 'true',
               'aria-label': tr('widgetShow'),
@@ -1220,22 +1205,22 @@ window.__ModuleLoader__.load({
                 writeLocal(HIDDEN_KEY, nextHidden)
               },
             },
-            h('span', { className: 'dcq-toggle-thumb' }),
+            h('span', { className: 'ocq-toggle-thumb' }),
           ),
         ),
-        hidden ? h('div', { className: 'dcq-note', style: { marginTop: 6 } }, tr('widgetHint')) : null,
+        hidden ? h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('widgetHint')) : null,
         h(
           'div',
-          { className: 'dcq-spot' },
+          { className: 'ocq-spot' },
           h(
             'div',
-            { className: 'dcq-row', style: { padding: 0 } },
-            h('span', { className: 'dcq-row-label', style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } }, tr('widgetMini')),
+            { className: 'ocq-row', style: { padding: 0 } },
+            h('span', { className: 'ocq-row-label', style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } }, tr('widgetMini')),
             h(
               'button',
               {
                 type: 'button',
-                className: 'dcq-toggle',
+                className: 'ocq-toggle',
                 role: 'switch',
                 'data-mini-toggle': '1',
                 'aria-checked': store.miniCapsule ? 'true' : 'false',
@@ -1246,29 +1231,29 @@ window.__ModuleLoader__.load({
                   writeLocal(MINI_KEY, nextMini)
                 },
               },
-              h('span', { className: 'dcq-toggle-thumb' }),
+              h('span', { className: 'ocq-toggle-thumb' }),
             ),
           ),
-          h('div', { className: 'dcq-note', style: { marginTop: 6 } }, tr('widgetMiniHint')),
+          h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('widgetMiniHint')),
         ),
         h(
           'div',
           { style: { marginTop: 14, borderTop: '1px solid var(--dsw-alias-border-l1)', paddingTop: 12 } },
           h(
             'div',
-            { className: 'dcq-row', style: { padding: 0 } },
-            h('span', { className: 'dcq-row-label' }, tr('widgetRefresh')),
-            h('span', { className: 'dcq-meta dcq-range-value' }, `${refreshMinutes} ${tr('refreshUnit')}`),
+            { className: 'ocq-row', style: { padding: 0 } },
+            h('span', { className: 'ocq-row-label' }, tr('widgetRefresh')),
+            h('span', { className: 'ocq-meta ocq-range-value' }, `${refreshMinutes} ${tr('refreshUnit')}`),
           ),
           h('input', {
             type: 'range',
-            className: 'dcq-range',
+            className: 'ocq-range',
             min: 1,
             max: 10,
             step: 1,
             value: refreshMinutes,
             'aria-label': tr('widgetRefresh'),
-            style: { '--dcq-fill': `${((refreshMinutes - 1) / 9) * 100}%` },
+            style: { '--ocq-fill': `${((refreshMinutes - 1) / 9) * 100}%` },
             onChange: (event) => {
               const next = clampRefresh(Number(event.target.value) * 60000)
               store.set({ refreshMs: next })
@@ -1277,24 +1262,24 @@ window.__ModuleLoader__.load({
           }),
           h(
             'div',
-            { className: 'dcq-range-scale' },
+            { className: 'ocq-range-scale' },
             h('span', null, '1'),
             h('span', null, '10'),
           ),
-          h('div', { className: 'dcq-note', style: { fontSize: 10.5, marginTop: 4 } }, tr('refreshHint')),
+          h('div', { className: 'ocq-note', style: { fontSize: 10.5, marginTop: 4 } }, tr('refreshHint')),
         ),
       )
 
       return h(
         'div',
-        { className: 'dcq-page' },
+        { className: 'ocq-page' },
         h(StarCard, { tr }),
         h(
           'div',
-          { className: 'dcq-card' },
+          { className: 'ocq-card' },
           h(
             'div',
-            { className: 'dcq-card-head', style: { marginBottom: 4 } },
+            { className: 'ocq-card-head', style: { marginBottom: 4 } },
             h(
               'div',
               { style: { display: 'flex', alignItems: 'center', gap: 10 } },
@@ -1303,9 +1288,9 @@ window.__ModuleLoader__.load({
                 'div',
                 null,
                 h('div', { style: { fontWeight: 700, fontSize: 14 } }, tr('title')),
-                h('div', { className: 'dcq-meta', style: { justifyContent: 'flex-start', gap: 6 } },
-                  report && report.account ? (report.account.userName ? `@${report.account.userName}` : '') : '',
-                  report && report.plan && report.plan.name ? h('span', { className: 'dcq-chip' }, report.plan.name) : null,
+                h('div', { className: 'ocq-meta', style: { justifyContent: 'flex-start', gap: 6 } },
+                  report && report.account ? (report.account.userName ? report.account.userName : '') : '',
+                  report && report.credential && report.credential.keyPrefix ? h('span', { className: 'ocq-chip' }, report.credential.keyPrefix) : null,
                 ),
               ),
             ),
@@ -1314,26 +1299,26 @@ window.__ModuleLoader__.load({
         ),
         widgetCard,
         !report && store.loading
-          ? h('div', { className: 'dcq-state' }, h('div', { className: 'dcq-spin' }), tr('loading'))
+          ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), tr('loading'))
           : !report && store.error
-            ? h('div', { className: 'dcq-card' }, h(ErrorState, { tr, error: store.error, onRetry: () => loadReport(true) }))
+            ? h('div', { className: 'ocq-card' }, h(ErrorState, { tr, error: store.error, onRetry: () => loadReport(true) }))
             : null,
         report
           ? h(
               React.Fragment,
               null,
               h(ReportCards, { tr }),
-              h(PlanCard, { tr }),
+              h(WorkspaceCard, { tr }),
               h(KeyCard, { tr }),
-              store.error ? h('div', { className: 'dcq-card' }, h('div', { className: 'dcq-note dcq-err' }, `${tr('error')}: ${store.error}`)) : null,
+              store.error ? h('div', { className: 'ocq-card' }, h('div', { className: 'ocq-note ocq-err' }, `${tr('error')}: ${store.error}`)) : null,
               h(
                 'div',
                 { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 } },
-                h('span', { className: 'dcq-meta' }, report.fetchedAt ? `${tr('updated')} ${relative(Date.parse(report.fetchedAt), tr, now)}` : ''),
-                h('a', { className: 'dcq-link', href: STUDIO, target: '_blank', rel: 'noreferrer' }, tr('studio')),
+                h('span', { className: 'ocq-meta' }, report.fetchedAt ? `${tr('updated')} ${relative(Date.parse(report.fetchedAt), tr, now)}` : ''),
+                h('a', { className: 'ocq-link', href: CONSOLE, target: '_blank', rel: 'noreferrer' }, tr('studio')),
               ),
             )
-          : h('div', { className: 'dcq-card' }, h(KeyCard, { tr })),
+          : h('div', { className: 'ocq-card' }, h(KeyCard, { tr })),
       )
     }
 
@@ -1354,10 +1339,12 @@ window.__ModuleLoader__.load({
         return { left: Math.min(Math.max(8, left), maxLeft), top: Math.min(Math.max(8, top), maxTop) }
       }
 
-      // Restore the saved position, or start above the sidebar footer.
+      // Restore the saved position, or start above the Command Code capsule's
+      // default spot (bottom-right, ~110px from the bottom) so the two
+      // plugins' capsules do not overlap on first run.
       React.useEffect(() => {
         const saved = store.position
-        const pos = saved ? clamp(saved.left, saved.top) : clamp(window.innerWidth - 240, window.innerHeight - 110)
+        const pos = saved ? clamp(saved.left, saved.top) : clamp(window.innerWidth - 240, window.innerHeight - 240)
         store.set({ position: pos })
         const onResize = () => store.set({ position: clamp(store.position.left, store.position.top) })
         window.addEventListener('resize', onResize)
@@ -1426,57 +1413,96 @@ window.__ModuleLoader__.load({
 
       const report = store.report
       const severity = severityFor(report)
-      const windows = report && report.windows
-      const five = windows && windows.fiveHour
-      const week = windows && windows.weekly
-      const credit = report && report.credits
-      const timePct = (win, windowMs) =>
-        win && win.resetAt ? Math.min(100, Math.max(0, ((now - (win.resetAt - windowMs)) / windowMs) * 100)) : null
-      const fiveTime = timePct(five, 5 * 3600000)
-      const weekTime = timePct(week, 7 * 86400000)
+      const gauges = windowGauges(report, tr).map((gauge) => ({
+        ...gauge,
+        time: elapsedOf(gauge.data, now, gauge.windowMs),
+      }))
 
-      // Compact mode: the two window bars and nothing else. No label on the
-      // left, no percentage on the right — it is meant to be read at a glance,
-      // and the popover carries the numbers. Nothing rotates any more: both
-      // bars are always on screen, so a swap would only be visual noise.
-      const miniBar = (key, win, time) =>
+      // Compact mode: the usage bars and nothing else. No label on the left,
+      // no percentage on the right — read at a glance, numbers in the popover.
+      const miniBar = (gauge) =>
         h(
           'span',
-          { key, className: 'dcq-float-row' },
+          { key: gauge.key, className: 'ocq-float-row' },
           h(
             'span',
-            { className: 'dcq-float-track' },
+            { className: 'ocq-float-track' },
             h('span', {
-              className: 'dcq-float-fill',
-              'data-tone': toneName(win.percent),
+              className: 'ocq-float-fill',
+              'data-tone': toneName(gauge.data.percent),
               style: {
-                width: fillWidth(win.percent, 3),
-                background: fillColor(win.percent),
+                width: fillWidth(gauge.data.percent, 3),
+                background: fillColor(gauge.data.percent),
               },
             }),
-            time === null || time === undefined
+            gauge.time === null || gauge.time === undefined
               ? null
               : h('span', {
-                  className: 'dcq-float-time',
-                  'data-ahead': (win.percent || 0) - time > 1 ? '1' : '0',
-                  style: { left: `${time}%` },
+                  className: 'ocq-float-time',
+                  'data-ahead': (gauge.data.percent || 0) - gauge.time > 1 ? '1' : '0',
+                  style: { left: `${gauge.time}%` },
                 }),
           ),
         )
-      const miniRows = []
-      if (five) miniRows.push(miniBar('5h', five, fiveTime))
-      if (week) miniRows.push(miniBar('W', week, weekTime))
-      // Nothing to draw yet (first load, or a plan without windows): keep the
+      const miniRows = gauges.map(miniBar)
+      const fullRow = (gauge) =>
+        h(
+          'span',
+          { key: gauge.key, className: 'ocq-float-row' },
+          h('span', { className: 'ocq-float-tag' }, gauge.tag),
+          h(
+            'span',
+            { className: 'ocq-float-track' },
+            h('span', {
+              className: 'ocq-float-fill',
+              'data-tone': toneName(gauge.data.percent),
+              style: { width: fillWidth(gauge.data.percent, 3), background: fillColor(gauge.data.percent) },
+            }),
+            gauge.time === null || gauge.time === undefined
+              ? null
+              : h('span', {
+                  className: 'ocq-float-time',
+                  'data-ahead': (gauge.data.percent || 0) - gauge.time > 1 ? '1' : '0',
+                  style: { left: `${gauge.time}%` },
+                }),
+          ),
+          h('span', { className: 'ocq-float-pct' }, `${Math.round(gauge.data.percent || 0)}%`),
+        )
+      const fullRows = gauges.map(fullRow)
+      // Nothing to draw yet (first load, or no usage windows): keep the
       // shape of the pill instead of collapsing it into an empty box.
+      const placeholderRows = [
+        h(
+          'span',
+          { className: 'ocq-float-row', key: 'placeholder-rolling' },
+          h('span', { className: 'ocq-float-tag' }, '5H'),
+          h('span', { className: 'ocq-float-track ocq-skel' }),
+          h('span', { className: 'ocq-float-pct' }, '—'),
+        ),
+        h(
+          'span',
+          { className: 'ocq-float-row', key: 'placeholder-weekly' },
+          h('span', { className: 'ocq-float-tag' }, 'W'),
+          h('span', { className: 'ocq-float-track ocq-skel' }),
+          h('span', { className: 'ocq-float-pct' }, '—'),
+        ),
+        h(
+          'span',
+          { className: 'ocq-float-row', key: 'placeholder-monthly' },
+          h('span', { className: 'ocq-float-tag' }, 'M'),
+          h('span', { className: 'ocq-float-track ocq-skel' }),
+          h('span', { className: 'ocq-float-pct' }, '—'),
+        ),
+      ]
       if (!miniRows.length) {
         miniRows.push(
           store.error
             ? h(
                 'span',
-                { key: 'error', className: 'dcq-float-row' },
-                h('span', { className: 'dcq-float-credit dcq-float-err' }, tr('shortError')),
+                { key: 'error', className: 'ocq-float-row' },
+                h('span', { className: 'ocq-float-credit ocq-float-err' }, tr('shortError')),
               )
-            : h('span', { key: 'skeleton', className: 'dcq-float-row' }, h('span', { className: 'dcq-float-track dcq-skel' })),
+            : h('span', { key: 'skeleton', className: 'ocq-float-row' }, h('span', { className: 'ocq-float-track ocq-skel' })),
         )
       }
 
@@ -1488,7 +1514,7 @@ window.__ModuleLoader__.load({
         if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8
         left = Math.max(8, left)
         let top = box.top - 8
-        const estimated = 420
+        const estimated = 480
         if (top - estimated < 8) top = Math.min(window.innerHeight - 8, box.bottom + 8 + estimated)
         return { left, bottom: Math.max(8, window.innerHeight - top) }
       })()
@@ -1500,7 +1526,7 @@ window.__ModuleLoader__.load({
           'div',
           {
             ref: capsule,
-            className: 'dcq-float',
+            className: 'ocq-float',
             style: { left: position.left, top: position.top },
             role: 'button',
             tabIndex: 0,
@@ -1519,75 +1545,21 @@ window.__ModuleLoader__.load({
               }
             },
           },
-          h('span', { className: 'dcq-float-mark' }, h(Icon, { size: mini ? 20 : 26 })),
+          h('span', { className: 'ocq-float-mark' }, h(Icon, { size: mini ? 20 : 26 })),
           h(
             'span',
-            { className: 'dcq-float-bars' },
+            { className: 'ocq-float-bars' },
             mini ? miniRows : null,
-            !mini && five
-              ? h(
-                  'span',
-                  { className: 'dcq-float-row' },
-                  h('span', { className: 'dcq-float-tag' }, '5h'),
-                  h(
-                    'span',
-                    { className: 'dcq-float-track' },
-                    h('span', { className: 'dcq-float-fill', 'data-tone': toneName(five.percent), style: { width: fillWidth(five.percent, 3), background: fillColor(five.percent) } }),
-                    fiveTime === null ? null : h('span', { className: 'dcq-float-time', 'data-ahead': (five.percent || 0) - fiveTime > 1 ? '1' : '0', style: { left: `${fiveTime}%` } }),
-                  ),
-                  h('span', { className: 'dcq-float-pct' }, `${Math.round(five.percent || 0)}%`),
-                )
-              : null,
-            !mini && week
-              ? h(
-                  'span',
-                  { className: 'dcq-float-row' },
-                  h('span', { className: 'dcq-float-tag' }, 'W'),
-                  h(
-                    'span',
-                    { className: 'dcq-float-track' },
-                    h('span', { className: 'dcq-float-fill', 'data-tone': toneName(week.percent), style: { width: fillWidth(week.percent, 3), background: fillColor(week.percent) } }),
-                    weekTime === null ? null : h('span', { className: 'dcq-float-time', 'data-ahead': (week.percent || 0) - weekTime > 1 ? '1' : '0', style: { left: `${weekTime}%` } }),
-                  ),
-                  h('span', { className: 'dcq-float-pct' }, `${Math.round(week.percent || 0)}%`),
-                )
-              : null,
-            !mini && !five && !week && credit
-              ? h(
-                  'span',
-                  { className: 'dcq-float-row' },
-                  h('span', { className: 'dcq-float-credit' }, `${credits(credit.remaining)} / ${credits(credit.total)}`),
-                )
-              : null,
-            !mini && !five && !week && !credit
+            mini ? null : fullRows,
+            !mini && !gauges.length
               ? store.error
-                ? h(
-                    'span',
-                    { className: 'dcq-float-row' },
-                    h('span', { className: 'dcq-float-tag' }, '!'),
-                    h('span', { className: 'dcq-float-credit dcq-float-err' }, tr('shortError')),
-                  )
-                : [
-                    h(
-                      'span',
-                      { className: 'dcq-float-row', key: 'placeholder-5h' },
-                      h('span', { className: 'dcq-float-tag' }, '5h'),
-                      h('span', { className: 'dcq-float-track dcq-skel' }),
-                      h('span', { className: 'dcq-float-pct' }, '—'),
-                    ),
-                    h(
-                      'span',
-                      { className: 'dcq-float-row', key: 'placeholder-w' },
-                      h('span', { className: 'dcq-float-tag' }, 'W'),
-                      h('span', { className: 'dcq-float-track dcq-skel' }),
-                      h('span', { className: 'dcq-float-pct' }, '—'),
-                    ),
-                  ]
+                ? h('span', { className: 'ocq-float-row' }, h('span', { className: 'ocq-float-credit ocq-float-err' }, tr('shortError')))
+                : placeholderRows
               : null,
           ),
           // The severity dot rides along in compact mode too, so the pill still
           // warns at 70% / 90% without labels.
-          h('span', { className: 'dcq-float-dot', 'data-loading': store.refreshing || store.loading ? '1' : '0' }),
+          h('span', { className: 'ocq-float-dot', 'data-loading': store.refreshing || store.loading ? '1' : '0' }),
         ),
         store.popoverOpen && popPos
           ? h(
@@ -1596,23 +1568,23 @@ window.__ModuleLoader__.load({
               h('div', { style: { position: 'fixed', inset: 0, zIndex: Z_BACKDROP }, onClick: closePopover, 'aria-hidden': 'true' }),
               h(
                 'div',
-                { className: 'dcq-pop', style: { left: popPos.left, bottom: popPos.bottom }, role: 'dialog', 'aria-label': tr('title') },
+                { className: 'ocq-pop', style: { left: popPos.left, bottom: popPos.bottom }, role: 'dialog', 'aria-label': tr('title') },
                 h(
                   'div',
-                  { className: 'dcq-pop-head' },
+                  { className: 'ocq-pop-head' },
                   h('span', { style: { display: 'grid', placeItems: 'center', width: 30, height: 30 } }, h(Icon, { size: 28 })),
                   h(
                     'div',
                     { style: { minWidth: 0 } },
-                    h('div', { className: 'dcq-pop-title' }, tr('title')),
-                    h('div', { className: 'dcq-pop-sub' }, report && report.account ? (report.account.userName ? `@${report.account.userName}` : '') : ''),
+                    h('div', { className: 'ocq-pop-title' }, tr('title')),
+                    h('div', { className: 'ocq-pop-sub' }, report && report.account ? (report.account.userName ? `@${report.account.userName}` : '') : ''),
                   ),
-                  h('span', { className: 'dcq-pop-spacer' }),
-                  h('button', { className: 'dcq-icon-btn', type: 'button', title: tr('refresh'), 'aria-label': tr('refresh'), onClick: () => loadReport(true) }, '⟳'),
-                  h('button', { className: 'dcq-icon-btn', type: 'button', title: tr('close'), 'aria-label': tr('close'), onClick: closePopover }, '✕'),
+                  h('span', { className: 'ocq-pop-spacer' }),
+                  h('button', { className: 'ocq-icon-btn', type: 'button', title: tr('refresh'), 'aria-label': tr('refresh'), onClick: () => loadReport(true) }, '⟳'),
+                  h('button', { className: 'ocq-icon-btn', type: 'button', title: tr('close'), 'aria-label': tr('close'), onClick: closePopover }, '✕'),
                 ),
                 !report && store.loading
-                  ? h('div', { className: 'dcq-state' }, h('div', { className: 'dcq-spin' }), tr('loading'))
+                  ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), tr('loading'))
                   : !report && store.error === 'NO_KEY'
                     ? h(KeyPrompt, { tr })
                     : !report && store.error
@@ -1624,14 +1596,14 @@ window.__ModuleLoader__.load({
                   ? null
                   : h(
                       'div',
-                      { className: 'dcq-tip' },
-                      h('span', { className: 'dcq-new' }, tr('badgeNew')),
-                      h('span', { className: 'dcq-tip-text' }, tr('miniTip')),
+                      { className: 'ocq-tip' },
+                      h('span', { className: 'ocq-new' }, tr('badgeNew')),
+                      h('span', { className: 'ocq-tip-text' }, tr('miniTip')),
                       h(
                         'button',
                         {
                           type: 'button',
-                          className: 'dcq-tip-close',
+                          className: 'ocq-tip-close',
                           title: tr('close'),
                           'aria-label': tr('close'),
                           onClick: () => {
@@ -1644,9 +1616,9 @@ window.__ModuleLoader__.load({
                     ),
                 h(
                   'div',
-                  { className: 'dcq-pop-foot' },
+                  { className: 'ocq-pop-foot' },
                   h('span', null, store.refreshing ? tr('refreshing') : store.lastFetch ? `${tr('updated')} ${relative(store.lastFetch, tr, now)}` : ''),
-                  h('a', { className: 'dcq-link', href: STUDIO, target: '_blank', rel: 'noreferrer' }, tr('studio')),
+                  h('a', { className: 'ocq-link', href: CONSOLE, target: '_blank', rel: 'noreferrer' }, tr('studio')),
                 ),
               ),
             )
@@ -1664,22 +1636,22 @@ window.__ModuleLoader__.load({
     function bootFailure(step, error) {
       const detail = (error && (error.stack || error.message)) || String(error)
       try {
-        console.error('[commandcode-quota] apply failed at ' + step + '\n' + detail)
+        console.error('[opencode-quota] apply failed at ' + step + '\n' + detail)
       } catch {
         /* no console */
       }
       try {
         if (typeof document === 'undefined' || !document.body) return
-        let box = document.getElementById('dcq-boot-error')
+        let box = document.getElementById('ocq-boot-error')
         if (!box) {
           box = document.createElement('pre')
-          box.id = 'dcq-boot-error'
+          box.id = 'ocq-boot-error'
           box.style.cssText =
             'position:fixed;z-index:2147483647;left:10px;bottom:10px;max-width:72vw;max-height:42vh;overflow:auto;margin:0;padding:10px 12px;' +
             'border:1px solid #f2555a;border-radius:10px;background:#2b0f10;color:#ffd9dc;font:11px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap'
           document.body.appendChild(box)
         }
-        box.textContent += '[commandcode-quota] ' + step + ': ' + detail + '\n'
+        box.textContent += '[opencode-quota] ' + step + ': ' + detail + '\n'
       } catch {
         /* no DOM */
       }
@@ -1704,7 +1676,7 @@ window.__ModuleLoader__.load({
         let localeBound = false
         step('locale', () => {
           if (!ctx.locale || typeof ctx.locale.register !== 'function') return
-          ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'commandcode-quota: dictionaries')
+          ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'opencode-quota: dictionaries')
           if (typeof ctx.locale.bind === 'function') {
             translate = ctx.locale.bind(NS)
             localeBound = true
@@ -1713,26 +1685,29 @@ window.__ModuleLoader__.load({
 
         step('styles', () => {
           ctx.effect(() => {
-            if (document.getElementById(STYLE_ID)) return undefined
+            // Always write the current CSS. An older module instance may have
+            // left a <style id="ocq-style"> behind (HMR / reinstall without a
+            // full restart); skipping on that stale node would keep showing
+            // obsolete styles, e.g. the misaligned capsule logo.
             const style = document.createElement('style')
             style.id = STYLE_ID
             style.textContent = CSS
             document.head.appendChild(style)
             return () => style.remove()
-          }, 'commandcode-quota: styles')
+          }, 'opencode-quota: styles')
         })
 
         const base = { order: 30, ...(localeBound ? { locale: NS } : {}), inject: () => ({ t: translate }) }
 
         step('settings.section', () => {
           ctx.slots.inject('settings.section', () =>
-            ctx.slots.register({ name: 'settings.section', id: 'commandcode-quota', label: () => translate('button'), ...base }, SettingsPage),
+            ctx.slots.register({ name: 'settings.section', id: 'opencode-quota', label: () => translate('button'), ...base }, SettingsPage),
           )
         })
 
         step('settings.section.icon', () => {
           ctx.slots.inject('settings.section.icon', () =>
-            ctx.slots.register({ name: 'settings.section.icon', id: 'commandcode-quota' }, (props) =>
+            ctx.slots.register({ name: 'settings.section.icon', id: 'opencode-quota' }, (props) =>
               h(Icon, { size: (props && props.size) || 16 }),
             ),
           )
@@ -1741,7 +1716,7 @@ window.__ModuleLoader__.load({
         step('shell.overlay', () => {
           ctx.slots.inject('shell.overlay', () =>
             ctx.slots.register(
-              { name: 'shell.overlay', id: 'commandcode-quota-float', order: 30, ...(localeBound ? { locale: NS } : {}), inject: () => ({ t: translate }) },
+              { name: 'shell.overlay', id: 'opencode-quota-float', order: 30, ...(localeBound ? { locale: NS } : {}), inject: () => ({ t: translate }) },
               FloatingWidget,
             ),
           )

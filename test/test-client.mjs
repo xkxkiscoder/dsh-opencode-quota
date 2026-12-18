@@ -55,8 +55,8 @@ const documentStub = {
 }
 
 // The capsule is portaled to document.body so it escapes the host shell's
-// `shell.overlay` stacking context (that layer is z-index:20). Record the
-// portals and flatten their children so the tree stays paintable below.
+// `shell.overlay` stacking context. Record the portals and flatten their
+// children so the tree stays paintable below.
 const ReactDOM = {
   createPortal(children, container) {
     portals.push(container)
@@ -64,42 +64,56 @@ const ReactDOM = {
   },
 }
 
+const now = Date.now()
+const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1))
+const nextMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+const tomorrow = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1))
+
 const sampleReport = {
   ok: true,
-  fetchedAt: new Date().toISOString(),
+  fetchedAt: new Date(now).toISOString(),
   keySource: 'test',
-  account: { userName: 'demo', name: 'Demo User', email: 'x@example.com' },
-  org: null,
-  plan: { id: 'individual-goat', name: 'GOAT', credits: 70, fiveHourCap: 14, weeklyCap: 35, source: 'detected', known: true },
-  credits: { remaining: 68.17, used: 1.83, purchased: 0, free: 0, total: 70, percent: 2.6, belowThreshold: false },
-  windows: {
-    limited: true,
-    fiveHour: { used: 0.75, cap: 14, exceeded: false, resetAt: Date.now() + 3600000, percent: 5.3 },
-    weekly: { used: 1.83, cap: 35, exceeded: false, resetAt: Date.now() + 86400000, percent: 5.2 },
+  workspace: { id: 'org_demo', name: 'Demo Workspace' },
+  credential: {
+    kind: 'personal_key',
+    role: 'admin',
+    permissions: 'all',
+    keyPrefix: 'oc_sk_demo123456',
+    scopes: ['usage:read'],
+    subjectId: 'user_demo',
+    name: 'Demo User',
+    email: 'demo@example.com',
+  },
+  account: { name: 'Demo User', userName: 'demo@example.com', email: 'demo@example.com' },
+  goUsage: {
+    available: true,
+    error: null,
+    windows: {
+      rolling: { percent: 5, status: 'ok', rateLimited: false, resetAt: new Date(now + 2 * 3600000).toISOString() },
+      weekly: { percent: 54, status: 'ok', rateLimited: false, resetAt: new Date(now + 86400000).toISOString() },
+      monthly: { percent: 31, status: 'ok', rateLimited: false, resetAt: new Date(now + 5 * 86400000).toISOString() },
+    },
   },
   summary: {
-    count: 2261,
-    successRate: 100,
-    cost: 1.81,
-    tokensIn: 230280561,
-    tokensOut: 1177496,
-    tokens: 231458057,
-    avgCost: 0.0008,
-    periodStart: '2026-11-03T14:56:56.000Z',
-    periodEnd: '2026-12-03T14:56:56.000Z',
-    periodBasis: 'billing-period',
-    failed: 0,
+    count: 2261, cost: 1.81, tokensIn: 230280561, tokensOut: 1177496, tokens: 231458057,
+    cacheReadTokens: 5120330, cacheWriteTokens: 210044, days: 18, range: '90d',
   },
-  subscription: { status: 'active', cancelAtPeriodEnd: false },
+  month: { start: '2026-12-01', end: '2027-01-01', myCost: 1.83, workspaceCost: 1.83 },
+  today: { day: '2026-12-18', myCost: 0.75, workspaceCost: 0.75 },
+  models: [
+    { provider: 'opencode', model: 'claude-sonnet-5-5', cost: 1.71, requests: 1860, tokens: 200000000 },
+    { provider: 'opencode', model: 'claude-haiku-5-5', cost: 0.1, requests: 401, tokens: 31458057 },
+  ],
+  daily: [{ day: '2026-12-18', cost: 1.81, requests: 2261 }],
   failures: [],
 }
 const sampleKey = {
   ok: true,
   configured: true,
-  source: 'credential COMMAND_CODE_API_KEY',
+  source: 'credential OPENCODE_API_KEY',
   writable: true,
-  candidates: [{ name: 'COMMAND_CODE_API_KEY', configured: true, source: 'credential COMMAND_CODE_API_KEY', writable: true }],
-  storedName: 'COMMAND_CODE_API_KEY',
+  candidates: [{ name: 'OPENCODE_API_KEY', configured: true, source: 'credential OPENCODE_API_KEY', writable: true }],
+  storedName: 'OPENCODE_API_KEY',
   configKey: false,
 }
 
@@ -130,7 +144,7 @@ globalThis.window = {
 globalThis.document = documentStub
 
 await import(new URL('../client.js', import.meta.url).href)
-if (!loaded || loaded.id !== '@yumiku/dsh-commandcode-quota') throw new Error('module did not register with the expected id')
+if (!loaded || loaded.id !== 'dsh-opencode-quota') throw new Error('module did not register with the expected id')
 
 const registrations = []
 const ctx = {
@@ -157,10 +171,10 @@ mod.apply(ctx)
 
 const slots = registrations.map((r) => `${r.options.name}#${r.options.id}`)
 console.log('registered slots:', slots)
-for (const expected of ['settings.section#commandcode-quota', 'settings.section.icon#commandcode-quota', 'shell.overlay#commandcode-quota-float']) {
+for (const expected of ['settings.section#opencode-quota', 'settings.section.icon#opencode-quota', 'shell.overlay#opencode-quota-float']) {
   if (!slots.includes(expected)) throw new Error(`missing slot ${expected}`)
 }
-console.log('styles injected:', created.length === 1 && created[0].id === 'dcq-style')
+console.log('styles injected:', created.length === 1 && created[0].id === 'ocq-style')
 
 const settings = registrations.find((r) => r.options.name === 'settings.section').component
 const floating = registrations.find((r) => r.options.name === 'shell.overlay').component
@@ -225,44 +239,39 @@ function findNodes(tree, predicate, found = []) {
 }
 
 // ---- first run: with no key, the popover must offer the field itself ----
-// The old empty state said "enter one below" while the popover had no field
-// below it; a new user could not tell where the key went.
 const clickEvent = { button: 0, clientX: 10, clientY: 10, pointerId: 1, currentTarget: { setPointerCapture() {}, releasePointerCapture() {} } }
 paint(floating)
 await new Promise((resolve) => setTimeout(resolve, 30))
 let firstRunTree = paint(floating)
-const firstRunCapsule = findNodes(firstRunTree, (node) => node.props && node.props.className === 'dcq-float')[0]
+const firstRunCapsule = findNodes(firstRunTree, (node) => node.props && node.props.className === 'ocq-float')[0]
 if (!firstRunCapsule) throw new Error('capsule did not paint on the no-key path')
 firstRunCapsule.props.onPointerDown(clickEvent)
 firstRunCapsule.props.onPointerUp(clickEvent)
 await new Promise((resolve) => setTimeout(resolve, 30))
 firstRunTree = paint(floating)
 const firstRunText = collectText(firstRunTree)
-if (!firstRunText.includes('还没配置 Command Code API key')) throw new Error('no-key popover did not explain the missing key')
-if (!firstRunText.includes('设置 → Command Code')) throw new Error('no-key popover does not point at Settings')
-const firstRunInput = findNodes(firstRunTree, (node) => node.tag === 'input' && node.props && node.props.className === 'dcq-input')[0]
+if (!firstRunText.includes('还没配置 OpenCode API key')) throw new Error('no-key popover did not explain the missing key')
+if (!firstRunText.includes('设置 → OpenCode')) throw new Error('no-key popover does not point at Settings')
+const firstRunInput = findNodes(firstRunTree, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-input')[0]
 if (!firstRunInput) throw new Error('no-key popover has no key field')
 
-// Fill the field in the popover and save: the POST must happen, and the report
-// must load afterwards, so the first-run flow really is self-service.
-firstRunInput.props.onChange({ target: { value: 'test_key_1234567890' } })
+firstRunInput.props.onChange({ target: { value: 'oc_sk_test_1234567890' } })
 await new Promise((resolve) => setTimeout(resolve, 40))
 const filledTree = paint(floating)
 const saveKeyButton = findNodes(
   filledTree,
-  (node) => node.tag === 'button' && node.props && String(node.props.className || '').includes('dcq-btn-primary'),
+  (node) => node.tag === 'button' && node.props && String(node.props.className || '').includes('ocq-btn-primary'),
 )[0]
 if (!saveKeyButton) throw new Error('no-key popover has no save button')
 reportMode = 'report'
 saveKeyButton.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 80))
-const savedTree = paint(floating)
-const savedText = collectText(savedTree)
-if (!savedText.includes('套餐额度')) throw new Error('saving the key from the popover did not load the report')
-if (!requests.some((entry) => entry.method === 'POST' && entry.url.includes('/api/key'))) {
-  throw new Error('the popover save did not POST to /api/key')
+const savedText = collectText(paint(floating))
+if (!savedText.includes('用量窗口')) throw new Error('saving the key from the popover did not load the report')
+if (!requests.some((entry) => entry.method === 'POST' && entry.url.includes('/dsh-opencode/api/key'))) {
+  throw new Error('the popover save did not POST to /dsh-opencode/api/key')
 }
-const savedCapsule = findNodes(savedTree, (node) => node.props && node.props.className === 'dcq-float')[0]
+const savedCapsule = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-float')[0]
 savedCapsule.props.onPointerDown(clickEvent)
 savedCapsule.props.onPointerUp(clickEvent)
 await new Promise((resolve) => setTimeout(resolve, 30))
@@ -273,68 +282,64 @@ await new Promise((resolve) => setTimeout(resolve, 60))
 const settingsTree = paint(settings)
 const settingsText = collectText(settingsTree)
 console.log('settings text:', settingsText)
-for (const expected of ['套餐额度', 'GOAT', '68.17', '2.3K', '100%', '$1.81', '230.3M', '用量窗口', 'API key', '浮窗', '在 GitHub 上 Star', '自动刷新间隔']) {
+for (const expected of ['Demo Workspace', '2.3K', '18', '$1.81', '231.5M', '用量窗口', '5 小时', '每周', 'API key', '浮窗', '在 GitHub 上 Star', '自动刷新间隔', '模型花费 Top 5', '权限']) {
   if (!settingsText.includes(expected)) throw new Error(`settings page is missing ${expected}`)
 }
 // The same bar carries usage and cycle time: an elapsed band plus a tick at
-// the elapsed fraction, on the credit bar and both window bars.
-const timeTicks = findNodes(settingsTree, (node) => node.props && node.props.className === 'dcq-bar-time')
-if (timeTicks.length < 3) throw new Error(`expected time ticks on the credit bar and both windows, got ${timeTicks.length}`)
+// the elapsed fraction, on the budget bar and both period bars.
+const timeTicks = findNodes(settingsTree, (node) => node.props && node.props.className === 'ocq-bar-time')
+if (timeTicks.length !== 3) throw new Error(`expected time ticks on the three usage windows, got ${timeTicks.length}`)
 for (const tick of timeTicks) {
   const left = parseFloat(String(tick.props.style && tick.props.style.left))
   if (!(left >= 0 && left <= 100)) throw new Error(`time tick out of range: ${left}`)
 }
-if (!findNodes(settingsTree, (node) => node.props && node.props.className === 'dcq-bar-elapsed').length) {
+if (!findNodes(settingsTree, (node) => node.props && node.props.className === 'ocq-bar-elapsed').length) {
   throw new Error('elapsed band not rendered')
 }
 
-// A window right after a rollover can arrive without `resetAt`. The row must
-// keep its reset line (a dash) instead of collapsing, so an empty window does
-// not look like missing data.
-const savedResetAt = sampleReport.windows.fiveHour.resetAt
-sampleReport.windows.fiveHour.resetAt = null
-const rolledTree = paint(settings)
-const rolledText = collectText(rolledTree)
+// A period right after a rollover can arrive without `resetAt`. The row must
+// keep its reset line (a dash) instead of collapsing.
+const savedResetAt = sampleReport.goUsage.windows.monthly.resetAt
+sampleReport.goUsage.windows.monthly.resetAt = null
+const rolledText = collectText(paint(settings))
 if (!rolledText.includes('重置 —')) throw new Error('a window without resetAt dropped its reset line instead of showing a dash')
-if (!rolledText.includes('0.75 / 14')) throw new Error('a window without resetAt lost its usage numbers')
-sampleReport.windows.fiveHour.resetAt = savedResetAt
+if (!rolledText.includes('31%')) throw new Error('a window without resetAt lost its usage numbers')
+sampleReport.goUsage.windows.monthly.resetAt = savedResetAt
 
 // Ahead of the clock: the fill takes the softer warn tone and the tick turns
 // red, so "spending faster than time" is visible without reading numbers.
-sampleReport.credits.percent = 80
+sampleReport.goUsage.windows.rolling.percent = 80
 const hotTree = paint(settings)
-const hotFill = findNodes(hotTree, (node) => node.props && node.props.className === 'dcq-bar-fill' && node.props['data-tone'] === 'warn')[0]
+const hotFill = findNodes(hotTree, (node) => node.props && node.props.className === 'ocq-bar-fill' && node.props['data-tone'] === 'warn')[0]
 if (!hotFill) throw new Error('an 80% fill did not switch to the warn tone')
-const hotTick = findNodes(hotTree, (node) => node.props && node.props.className === 'dcq-bar-time' && node.props['data-ahead'] === '1')[0]
+const hotTick = findNodes(hotTree, (node) => node.props && node.props.className === 'ocq-bar-time' && node.props['data-ahead'] === '1')[0]
 if (!hotTick) throw new Error('a fill ahead of the tick did not turn the tick red')
-sampleReport.credits.percent = 2.6
+sampleReport.goUsage.windows.rolling.percent = 5
 
-const starButton = findNodes(settingsTree, (node) => node.props && node.props.className === 'dcq-star-btn')[0]
+const starButton = findNodes(settingsTree, (node) => node.props && node.props.className === 'ocq-star-btn')[0]
 if (!starButton) throw new Error('star card button not found')
-if (starButton.props.href !== 'https://github.com/miko-cn/dsh-commandcode-quota') throw new Error(`star card links to ${starButton.props.href}`)
+if (starButton.props.href !== 'https://github.com/xkxkiscoder/dsh-opencode-quota') throw new Error(`star card links to ${starButton.props.href}`)
 
 // Widget card: a DSH-shaped switch for visibility and a slider for the
-// capsule's background refresh interval in whole minutes (1..30).
-// It sits right under the account card, above the credit numbers, so the mini
-// capsule is the first thing a reader sees rather than the last.
+// capsule's background refresh interval in whole minutes (1..10).
 const settingsTextFlat = collectText(settingsTree)
 const miniAt = settingsTextFlat.indexOf('紧凑胶囊')
-const creditAt = settingsTextFlat.indexOf('套餐额度')
+const creditAt = settingsTextFlat.indexOf('用量窗口')
 if (miniAt === -1) throw new Error('mini capsule row not rendered')
-if (creditAt === -1) throw new Error('credits section not rendered')
-if (!(miniAt < creditAt)) throw new Error(`floating-widget card should precede the credits card (mini at ${miniAt}, credits at ${creditAt})`)
+if (creditAt === -1) throw new Error('usage windows section not rendered')
+if (!(miniAt < creditAt)) throw new Error(`floating-widget card should precede the windows card (mini at ${miniAt}, windows at ${creditAt})`)
 if (!settingsTextFlat.includes('NEW')) throw new Error('the floating-widget card is missing its NEW badge')
-if (!settingsTextFlat.includes('只留图标和 5 小时 / 每周两条进度条')) throw new Error('mini capsule hint should stay visible even while mini mode is off')
-const widgetToggle = findNodes(settingsTree, (node) => node.tag === 'button' && node.props && node.props.className === 'dcq-toggle')[0]
+if (!settingsTextFlat.includes('5 小时 / 每周 / 每月三条进度条')) throw new Error('mini capsule hint should stay visible even while mini mode is off')
+const widgetToggle = findNodes(settingsTree, (node) => node.tag === 'button' && node.props && node.props.className === 'ocq-toggle')[0]
 if (!widgetToggle) throw new Error('floating-widget toggle not found')
 if (widgetToggle.props['aria-checked'] !== 'true') throw new Error('floating-widget toggle should start on')
-const refreshRange = findNodes(settingsTree, (node) => node.tag === 'input' && node.props && node.props.className === 'dcq-range')[0]
+const refreshRange = findNodes(settingsTree, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-range')[0]
 if (!refreshRange) throw new Error('refresh-interval slider not found')
 if (String(refreshRange.props.value) !== '5') throw new Error(`refresh slider starts at ${refreshRange.props.value}, expected 5`)
 if (String(refreshRange.props.min) !== '1' || String(refreshRange.props.max) !== '10') throw new Error(`refresh slider range is ${refreshRange.props.min}..${refreshRange.props.max}, expected 1..10`)
 refreshRange.props.onChange({ target: { value: '10' } })
 const settingsTree2 = paint(settings)
-const range2 = findNodes(settingsTree2, (node) => node.tag === 'input' && node.props && node.props.className === 'dcq-range')[0]
+const range2 = findNodes(settingsTree2, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-range')[0]
 if (String(range2.props.value) !== '10') throw new Error(`refresh slider did not take 10, got ${range2.props.value}`)
 
 // Floating widget: the mount effect places it, the second paint renders the pill.
@@ -343,83 +348,68 @@ await new Promise((resolve) => setTimeout(resolve, 30))
 const floatTree = paint(floating)
 const floatText = collectText(floatTree)
 console.log('capsule text:', floatText)
-for (const expected of ['5h', 'W', '5%']) {
+for (const expected of ['5H', 'W', 'M', '5%', '54%', '31%']) {
   if (!floatText.includes(expected)) throw new Error(`capsule is missing ${expected}`)
 }
-// The capsule bars carry the same cycle-time tick as the panel bars.
-const capsuleTicks = findNodes(floatTree, (node) => node.props && node.props.className === 'dcq-float-time')
-if (capsuleTicks.length !== 2) throw new Error(`expected time ticks on both capsule bars, got ${capsuleTicks.length}`)
+const capsuleTicks = findNodes(floatTree, (node) => node.props && node.props.className === 'ocq-float-time')
+if (capsuleTicks.length !== 3) throw new Error(`expected time ticks on all three capsule bars, got ${capsuleTicks.length}`)
 
-// Compact capsule: a Settings switch swaps the two-row pill for a smaller pill
-// that keeps the 5-hour and weekly bars plus the logo and the severity dot —
-// only the labels and percentages are gone, and nothing rotates.
+// Compact capsule keeps the icon and the severity dot; only labels and
+// percentages are gone.
 const miniToggle = findNodes(paint(settings), (node) => node.props && node.props['data-mini-toggle'] === '1')[0]
 if (!miniToggle) throw new Error('compact-capsule switch not found')
 if (miniToggle.props['aria-checked'] !== 'false') throw new Error('compact capsule should start off')
 miniToggle.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 30))
 const miniTree = paint(floating)
-const miniPill = findNodes(miniTree, (node) => node.props && node.props.className === 'dcq-float')[0]
+const miniPill = findNodes(miniTree, (node) => node.props && node.props.className === 'ocq-float')[0]
 if (miniPill.props['data-mini'] !== '1') throw new Error('capsule did not switch to compact mode')
-const miniMark = findNodes(miniTree, (node) => node.props && node.props.className === 'dcq-float-mark')[0]
+const miniMark = findNodes(miniTree, (node) => node.props && node.props.className === 'ocq-float-mark')[0]
 if (!miniMark) throw new Error('compact capsule lost the logo')
-const miniLogo = findNodes(miniMark, (node) => node.tag === 'img')[0]
-if (!miniLogo) throw new Error('compact capsule logo has no image')
+const miniLogo = findNodes(miniMark, (node) => node.tag === 'svg')[0]
+if (!miniLogo) throw new Error('compact capsule logo has no svg')
 if (Number(miniLogo.props.width) !== 20) throw new Error(`compact capsule logo is ${miniLogo.props.width}px, expected 20px`)
-const miniRows = findNodes(miniTree, (node) => node.props && String(node.props.className || '').includes('dcq-float-row'))
-if (miniRows.length !== 2) throw new Error(`compact capsule has ${miniRows.length} rows, expected 2`)
-if (findNodes(miniTree, (node) => node.props && node.props.className === 'dcq-float-tag').length) {
+const miniRows = findNodes(miniTree, (node) => node.props && String(node.props.className || '').includes('ocq-float-row'))
+if (miniRows.length !== 3) throw new Error(`compact capsule has ${miniRows.length} rows, expected 3`)
+if (findNodes(miniTree, (node) => node.props && node.props.className === 'ocq-float-tag').length) {
   throw new Error('compact capsule still renders a gauge label')
 }
-if (findNodes(miniTree, (node) => node.props && node.props.className === 'dcq-float-pct').length) {
+if (findNodes(miniTree, (node) => node.props && node.props.className === 'ocq-float-pct').length) {
   throw new Error('compact capsule still renders a percentage')
 }
-const miniTracks = findNodes(miniTree, (node) => node.props && String(node.props.className || '').includes('dcq-float-track'))
-if (miniTracks.length !== 2) throw new Error(`compact capsule has ${miniTracks.length} bars, expected 2`)
+const miniTracks = findNodes(miniTree, (node) => node.props && String(node.props.className || '').includes('ocq-float-track'))
+if (miniTracks.length !== 3) throw new Error(`compact capsule has ${miniTracks.length} bars, expected 3`)
 for (const track of miniTracks) {
-  if (!findNodes(track, (node) => node.props && node.props.className === 'dcq-float-fill').length) {
+  if (!findNodes(track, (node) => node.props && node.props.className === 'ocq-float-fill').length) {
     throw new Error('compact capsule bar has no fill')
   }
 }
-if (!findNodes(miniTree, (node) => node.props && node.props.className === 'dcq-float-dot').length) {
+if (!findNodes(miniTree, (node) => node.props && node.props.className === 'ocq-float-dot').length) {
   throw new Error('compact capsule must render the status dot')
-}
-if (String(created[0].textContent || '').includes('dcq-float-mini')) {
-  throw new Error('compact capsule still carries the rotating-gauge animation class')
 }
 const miniCss = created[0].textContent || ''
 if (!miniCss.includes('[data-mini="1"]')) throw new Error('compact capsule styles are missing')
-// Both ends of both rows stay fully rounded, including a 1-3% fill.
-if (!miniCss.includes('[data-mini="1"] .dcq-float-fill{border-radius:999px')) {
-  throw new Error('compact capsule fills lost their rounded caps')
-}
-if (!miniCss.includes('[data-mini="1"] .dcq-float-track{') || !miniCss.includes('border-radius:999px')) {
-  throw new Error('compact capsule track lost its rounded caps')
-}
-// A true zero draws no fill at all. The old minimum-width floor left a stub
-// that, with no percentage text in compact mode, read as "a little used".
-sampleReport.windows.fiveHour.percent = 0
-sampleReport.windows.fiveHour.used = 0
-const zeroFills = findNodes(paint(floating), (node) => node.props && node.props.className === 'dcq-float-fill')
-if (zeroFills.length !== 2) throw new Error(`expected two compact fills, got ${zeroFills.length}`)
+
+// A true zero draws no fill at all.
+sampleReport.goUsage.windows.rolling.percent = 0
+const zeroFills = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-float-fill')
+if (zeroFills.length !== 3) throw new Error(`expected three compact fills, got ${zeroFills.length}`)
 if (String(zeroFills[0].props.style.width) !== '0%') {
   throw new Error(`a 0% compact bar fills ${zeroFills[0].props.style.width}, expected 0%`)
 }
 if (String(zeroFills[1].props.style.width) === '0%') throw new Error('the weekly compact bar lost its fill')
 // Sub-1% usage still keeps a visible nub.
-sampleReport.windows.fiveHour.percent = 0.4
-sampleReport.windows.fiveHour.used = 0.06
-const nubFill = findNodes(paint(floating), (node) => node.props && node.props.className === 'dcq-float-fill')[0]
+sampleReport.goUsage.windows.rolling.percent = 0.4
+const nubFill = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-float-fill')[0]
 if (String(nubFill.props.style.width) !== '3%') throw new Error(`a 0.4% compact bar fills ${nubFill.props.style.width}, expected a 3% nub`)
-sampleReport.windows.fiveHour.percent = 5.3
-sampleReport.windows.fiveHour.used = 0.75
+sampleReport.goUsage.windows.rolling.percent = 5
 miniToggle.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 30))
 if (findNodes(paint(floating), (node) => node.props && node.props['data-mini'] === '1').length) {
   throw new Error('capsule did not switch back to the full pill')
 }
 
-const capsule = findNodes(floatTree, (node) => node.props && node.props.className === 'dcq-float')[0]
+const capsule = findNodes(floatTree, (node) => node.props && node.props.className === 'ocq-float')[0]
 if (!capsule) throw new Error('capsule element not found')
 
 // Threshold tint: the capsule carries the worst gauge's severity — amber from
@@ -429,17 +419,16 @@ for (const selector of ['data-severity="warn"', 'data-severity="danger"']) {
   if (!severityCss.includes(selector)) throw new Error(`missing severity style ${selector}`)
 }
 if (capsule.props['data-severity'] !== 'ok') throw new Error(`capsule starts at severity ${capsule.props['data-severity']}`)
-sampleReport.credits.percent = 75
-const warnCapsule = findNodes(paint(floating), (node) => node.props && node.props.className === 'dcq-float')[0]
+sampleReport.goUsage.windows.monthly.percent = 75
+const warnCapsule = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-float')[0]
 if (warnCapsule.props['data-severity'] !== 'warn') throw new Error(`capsule did not turn amber at 75% (${warnCapsule.props['data-severity']})`)
-sampleReport.credits.percent = 95
-const dangerCapsule = findNodes(paint(floating), (node) => node.props && node.props.className === 'dcq-float')[0]
+sampleReport.goUsage.windows.monthly.percent = 95
+const dangerCapsule = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-float')[0]
 if (dangerCapsule.props['data-severity'] !== 'danger') throw new Error(`capsule did not turn red at 95% (${dangerCapsule.props['data-severity']})`)
-sampleReport.credits.percent = 2.6
+sampleReport.goUsage.windows.monthly.percent = 31
 
 // Regression guard for the stacking-context bug: the shell's `shell.overlay`
-// layer is z-index:20, so the capsule must be portaled out to document.body and
-// carry a z-index above the app's own layers (its highest are ~1250).
+// layer is z-index:20, so the capsule must be portaled out to document.body.
 console.log('portal targets:', portals.map((container) => container.tag || 'unknown').join(','))
 if (portals.length === 0) throw new Error('capsule was not portaled to document.body')
 if (portals.some((container) => container !== documentStub.body)) throw new Error('capsule must portal to document.body, not another container')
@@ -456,11 +445,9 @@ await new Promise((resolve) => setTimeout(resolve, 60))
 const popTree = paint(floating)
 const popText = collectText(popTree)
 console.log('popover text:', popText)
-for (const expected of ['在 Studio 打开', '套餐额度', '5 小时']) {
+for (const expected of ['在控制台打开', '用量窗口', '每月']) {
   if (!popText.includes(expected)) throw new Error(`popover is missing ${expected}`)
 }
-// The popover carries a one-line pointer to the mini capsule, and that pointer
-// retires itself once mini mode is on (no dismissed flag, no permanent nag).
 if (!popText.includes('迷你胶囊')) throw new Error('popover is missing the mini-capsule tip')
 const tipToggle = findNodes(paint(settings), (node) => node.props && node.props['data-mini-toggle'] === '1')[0]
 if (!tipToggle) throw new Error('compact-capsule switch not found while checking the tip')
@@ -469,15 +456,13 @@ await new Promise((resolve) => setTimeout(resolve, 30))
 if (collectText(paint(floating)).includes('迷你胶囊')) throw new Error('mini-capsule tip should disappear once mini mode is on')
 tipToggle.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 30))
-// The tip can also be dismissed for good: the close button hides it and the
-// choice is persisted, so it does not return after a reload.
-const tipClose = findNodes(paint(floating), (node) => node.props && node.props.className === 'dcq-tip-close')[0]
+const tipClose = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-tip-close')[0]
 if (!tipClose) throw new Error('mini-capsule tip has no dismiss button')
 if (tipClose.props['aria-label'] !== '关闭') throw new Error(`tip dismiss should be labelled 关闭, got ${tipClose.props['aria-label']}`)
 tipClose.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 30))
 if (collectText(paint(floating)).includes('迷你胶囊')) throw new Error('dismissed mini-capsule tip still renders')
-if (storage.get('dcq.miniTip.dismissed') !== 'true') throw new Error('tip dismissal was not persisted')
+if (storage.get('ocq.miniTip.dismissed') !== 'true') throw new Error('tip dismissal was not persisted')
 const backdrop = findNodes(popTree, (node) => node.props && node.props.style && node.props.style.zIndex === 2147482999)[0]
 if (!backdrop) throw new Error('popover backdrop is missing its top-layer z-index')
 

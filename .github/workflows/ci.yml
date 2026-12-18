@@ -38,6 +38,8 @@ jobs:
           "
       - name: Client smoke test
         run: node test/test-client.mjs
+      - name: Host smoke test (offline, mocked API)
+        run: node test/test-host-mock.mjs
       - name: Locale parity
         run: node scripts/check-locales.mjs
       - name: Install dev dependencies

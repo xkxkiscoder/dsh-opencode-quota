@@ -1,25 +1,27 @@
 {
-  "name": "@yumiku/dsh-commandcode-quota",
-  "version": "1.4.1",
+  "name": "dsh-opencode-quota",
+  "version": "1.5.0",
   "type": "module",
-  "description": "Command Code usage panel for DeepSeek Harness: plan credits, 5-hour/weekly windows, period request stats, plan tiers, and an API key editor — as a Settings tab plus a draggable floating capsule.",
+  "description": "OpenCode usage panel for DeepSeek Harness: 5-hour / weekly / monthly Go usage, last-30-day usage, per-model spend, and an API key editor — as a Settings tab plus a draggable floating capsule.",
   "license": "MIT",
   "icon": "./icon.webp",
   "keywords": [
     "dsh",
     "deepseek-harness",
     "dsh-plugin",
-    "commandcode",
+    "opencode",
+    "console",
+    "go",
     "usage",
     "quota"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/miko-cn/dsh-commandcode-quota.git"
+    "url": "git+https://github.com/xkxkiscoder/dsh-opencode-quota.git"
   },
-  "homepage": "https://github.com/miko-cn/dsh-commandcode-quota#readme",
+  "homepage": "https://github.com/xkxkiscoder/dsh-opencode-quota#readme",
   "bugs": {
-    "url": "https://github.com/miko-cn/dsh-commandcode-quota/issues"
+    "url": "https://github.com/xkxkiscoder/dsh-opencode-quota/issues"
   },
   "engines": {
     "dsh": ">=0.2.0 <0.3.0",

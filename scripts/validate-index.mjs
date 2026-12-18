@@ -8,7 +8,7 @@ import { marketInstallTarget, parseMarketIndex } from '@deepseek-ai/dsh-plugin-m
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const file = join(root, 'market', 'index.json')
-const url = 'https://raw.githubusercontent.com/miko-cn/dsh-commandcode-quota/main/market/index.json'
+const url = 'https://raw.githubusercontent.com/xkxkiscoder/dsh-opencode-quota/main/market/index.json'
 
 const index = parseMarketIndex(JSON.parse(readFileSync(file, 'utf8')), url)
 console.log(`valid: ${index.plugins.length} plugin(s), title "${index.title.en}"`)

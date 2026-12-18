@@ -51,7 +51,7 @@ const esc = (value) =>
 const text = ({ x, y, size = 16, weight = 400, fill = P.text, anchor = 'start', family = FONT, opacity = 1, spacing = 0 }, value) =>
   `<text x="${x}" y="${y}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" opacity="${opacity}" letter-spacing="${spacing}">${esc(value)}</text>`
 
-// Countdown line with bold numeric runs: "重置 15:55 · 还剩 **3**h **12**m **45**s".
+// Countdown line with bold numeric runs: "UTC 00:00 重置 · 还剩 **9**h **35**m".
 const countdownText = ({ x, y, size, fill = P.dim, prefix, parts, suffix = '' }) => {
   const body = parts
     .map(([value, unit]) => `<tspan font-weight="700">${esc(value)}</tspan>${esc(unit)}`)
@@ -62,8 +62,8 @@ const countdownText = ({ x, y, size, fill = P.dim, prefix, parts, suffix = '' })
 const rect = ({ x, y, w, h, r = 0, fill = 'none', stroke = 'none', sw = 1, opacity = 1 }) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}"/>`
 
-// Usage fill plus the elapsed-time tick: the fill is credits used, the band and
-// tick are how much of the cycle has already gone by.
+// Budget fill plus the elapsed-time tick: the fill is budget used, the band and
+// tick are how much of the UTC period has already gone by.
 const bar = ({ x, y, w, h = 8, pct = 0, color = P.brand, time = null, ahead = false }) => {
   const clamp = (value) => Math.min(100, Math.max(0, value))
   const fill = Math.max(3, Math.round((w * clamp(pct)) / 100))
@@ -142,10 +142,10 @@ function banner() {
   parts.push(rect({ x: 0, y: 0, w, h, fill: 'url(#glow)' }))
 
   parts.push(logo(96, 92, 112, 26))
-  parts.push(text({ x: 248, y: 172, size: 58, weight: 700 }, 'Command Code 用量面板'))
-  parts.push(text({ x: 250, y: 230, size: 23, fill: P.muted }, '为 DeepSeek Harness 打造：额度、窗口、请求与档位，一眼看清'))
+  parts.push(text({ x: 248, y: 172, size: 58, weight: 700 }, 'OpenCode 用量面板'))
+  parts.push(text({ x: 250, y: 230, size: 23, fill: P.muted }, '为 DeepSeek Harness 打造：5 小时 / 每周 / 每月用量、近期用量与按模型花费，一眼看清'))
 
-  const labels = ['Settings 页签', '可拖动浮窗胶囊', '9 档套餐识别', '中 / EN 双语']
+  const labels = ['Settings 页签', '可拖动浮窗胶囊', '5H / 周 / 月用量', '中 / EN 双语']
   let cx = 250
   for (const label of labels) {
     const c = chip(cx, 282, label, { size: 15 })
@@ -153,7 +153,7 @@ function banner() {
     cx += c.width + 14
   }
 
-  parts.push(text({ x: 96, y: 474, size: 20, fill: P.dim, family: MONO }, 'github.com/miko-cn/dsh-commandcode-quota'))
+  parts.push(text({ x: 96, y: 474, size: 20, fill: P.dim, family: MONO }, 'github.com/xkxkiscoder/dsh-opencode-quota'))
   parts.push(text({ x: 700, y: 474, size: 20, fill: P.dim }, '· MIT License · npm'))
 
   // right-hand product mock: card 990..1510, capsule aligned to the same edges
@@ -162,29 +162,33 @@ function banner() {
   const cardY = 74
   parts.push(rect({ x: cardX, y: cardY, w: cardW, h: 300, r: 26, fill: 'rgba(26,32,29,0.72)', stroke: 'rgba(255,255,255,0.12)', sw: 1.5 }))
   parts.push(logo(cardX + 26, cardY + 24, 44, 11))
-  parts.push(text({ x: cardX + 84, y: cardY + 46, size: 24, weight: 700 }, 'Command Code'))
+  parts.push(text({ x: cardX + 84, y: cardY + 46, size: 24, weight: 700 }, 'OpenCode'))
   parts.push(text({ x: cardX + 84, y: cardY + 74, size: 16, fill: P.muted }, '@demo'))
   parts.push(iconBtn(cardX + cardW - 96, cardY + 30, 30, '⟳'))
   parts.push(iconBtn(cardX + cardW - 56, cardY + 30, 30, '✕'))
-  parts.push(text({ x: cardX + 26, y: cardY + 132, size: 15, weight: 700, fill: P.muted, spacing: 1.5 }, '套餐额度'))
-  parts.push(text({ x: cardX + 26, y: cardY + 196, size: 50, weight: 700 }, '67.88'))
-  parts.push(text({ x: cardX + 168, y: cardY + 196, size: 22, fill: P.muted }, '/ 70 credits'))
-  parts.push(bar({ x: cardX + 26, y: cardY + 216, w: cardW - 52, h: 10, pct: 3, time: 55 }))
-  parts.push(text({ x: cardX + 26, y: cardY + 258, size: 17, fill: P.muted }, '5 小时 1.03 / 14 · 每周 2.12 / 35'))
-  parts.push(text({ x: cardX + cardW - 26, y: cardY + 258, size: 17, fill: P.muted, anchor: 'end' }, '7% / 6%'))
+  parts.push(text({ x: cardX + 26, y: cardY + 132, size: 15, weight: 700, fill: P.muted, spacing: 1.5 }, '用量窗口'))
+  parts.push(text({ x: cardX + 26, y: cardY + 180, size: 18, weight: 600 }, '5 小时'))
+  parts.push(text({ x: cardX + cardW - 26, y: cardY + 180, size: 17, fill: P.muted, anchor: 'end' }, '2%'))
+  parts.push(bar({ x: cardX + 26, y: cardY + 194, w: cardW - 52, h: 10, pct: 2, time: 55 }))
+  parts.push(text({ x: cardX + 26, y: cardY + 242, size: 18, weight: 600 }, '每周'))
+  parts.push(text({ x: cardX + cardW - 26, y: cardY + 242, size: 17, fill: P.muted, anchor: 'end' }, '54%'))
+  parts.push(bar({ x: cardX + 26, y: cardY + 256, w: cardW - 52, h: 10, pct: 54, time: 40 }))
 
   const capW = 320
   const capX = cardX + cardW - capW
-  const capY = 400
-  parts.push(rect({ x: capX, y: capY, w: capW, h: 84, r: 18, fill: 'rgba(30,38,34,0.55)', stroke: 'rgba(255,255,255,0.14)', sw: 1.5 }))
+  const capY = 382
+  parts.push(rect({ x: capX, y: capY, w: capW, h: 112, r: 18, fill: 'rgba(30,38,34,0.55)', stroke: 'rgba(255,255,255,0.14)', sw: 1.5 }))
   parts.push(logo(capX + 12, capY + 12, 42, 10))
-  parts.push(text({ x: capX + 66, y: capY + 30, size: 14, weight: 700, fill: P.muted }, '5h'))
-  parts.push(bar({ x: capX + 96, y: capY + 19, w: 150, h: 10, pct: 7, time: 35 }))
-  parts.push(text({ x: capX + 254, y: capY + 30, size: 14, fill: P.muted }, '7%'))
-  parts.push(text({ x: capX + 66, y: capY + 60, size: 14, weight: 700, fill: P.muted }, 'W'))
-  parts.push(bar({ x: capX + 96, y: capY + 49, w: 150, h: 10, pct: 6, time: 70 }))
-  parts.push(text({ x: capX + 254, y: capY + 60, size: 14, fill: P.muted }, '6%'))
-  parts.push(`<circle cx="${capX + 300}" cy="${capY + 42}" r="4" fill="${P.brand}"/>`)
+  parts.push(text({ x: capX + 60, y: capY + 30, size: 14, weight: 700, fill: P.muted }, '5H'))
+  parts.push(bar({ x: capX + 96, y: capY + 19, w: 150, h: 10, pct: 32, time: 55 }))
+  parts.push(text({ x: capX + 254, y: capY + 30, size: 14, fill: P.muted }, '32%'))
+  parts.push(text({ x: capX + 60, y: capY + 60, size: 14, weight: 700, fill: P.muted }, 'W'))
+  parts.push(bar({ x: capX + 96, y: capY + 49, w: 150, h: 10, pct: 62, time: 40 }))
+  parts.push(text({ x: capX + 254, y: capY + 60, size: 14, fill: P.muted }, '62%'))
+  parts.push(text({ x: capX + 60, y: capY + 90, size: 14, weight: 700, fill: P.muted }, 'M'))
+  parts.push(bar({ x: capX + 96, y: capY + 79, w: 150, h: 10, pct: 31, time: 20 }))
+  parts.push(text({ x: capX + 254, y: capY + 90, size: 14, fill: P.muted }, '31%'))
+  parts.push(`<circle cx="${capX + 300}" cy="${capY + 56}" r="4" fill="${P.brand}"/>`)
 
   return canvas({ w, h, body: parts.join('\n') })
 }
@@ -205,9 +209,7 @@ function popover() {
   const headerH = 88
   let y = headerTop + headerH + 26
 
-  const card1 = { top: y, h: 276 }
-  y = card1.top + card1.h + gap
-  const card2 = { top: y, h: 304 }
+  const card2 = { top: y, h: 380 }
   y = card2.top + card2.h + gap
   const card3 = { top: y, h: 270 }
   const footerBaseline = card3.top + card3.h + 54
@@ -223,27 +225,12 @@ function popover() {
 
   // header
   parts.push(logo(left, headerTop, 88, 22))
-  parts.push(text({ x: left + 112, y: headerTop + 40, size: 40, weight: 700 }, 'Command Code'))
+  parts.push(text({ x: left + 112, y: headerTop + 40, size: 40, weight: 700 }, 'OpenCode'))
   parts.push(text({ x: left + 114, y: headerTop + 80, size: 30, fill: P.muted }, '@demo'))
   parts.push(iconBtn(cx + cw - pad - 76, headerTop + 28, 34, '⟳'))
   parts.push(iconBtn(cx + cw - pad - 34, headerTop + 28, 34, '✕'))
 
-  // credits card
-  {
-    const t = card1.top
-    const c = left + ip
-    const w = innerW - ip * 2
-    parts.push(rect({ x: left, y: t, w: innerW, h: card1.h, r: 26, fill: P.glassCard, stroke: P.hairline, sw: 1.4 }))
-    parts.push(text({ x: c, y: t + 58, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '套餐额度'))
-    parts.push(text({ x: c, y: t + 128, size: 62, weight: 700 }, '67.88'))
-    parts.push(text({ x: c + 208, y: t + 128, size: 30, fill: P.muted }, '/ 70 credits'))
-    parts.push(bar({ x: c, y: t + 150, w, h: 18, pct: 3, time: 55 }))
-    parts.push(text({ x: c, y: t + 208, size: 28, fill: P.muted }, '已用 2.26 / 70 credits'))
-    parts.push(text({ x: c + w, y: t + 208, size: 28, fill: P.muted, anchor: 'end' }, '3.2%'))
-    parts.push(text({ x: c, y: t + 246, size: 28, fill: P.dim }, '本期 11/3 – 12/3 · 还剩 21d 6h'))
-  }
-
-  // windows card
+  // daily budget + per-model top 5
   {
     const t = card2.top
     const c = left + ip
@@ -251,57 +238,69 @@ function popover() {
     parts.push(rect({ x: left, y: t, w: innerW, h: card2.h, r: 26, fill: P.glassCard, stroke: P.hairline, sw: 1.4 }))
     parts.push(text({ x: c, y: t + 58, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '用量窗口'))
     parts.push(text({ x: c, y: t + 104, size: 28, weight: 600 }, '5 小时'))
-    parts.push(text({ x: c + w, y: t + 104, size: 26, fill: P.muted, anchor: 'end' }, '1.17 / 14'))
-    parts.push(bar({ x: c, y: t + 118, w, h: 16, pct: 8, time: 35 }))
-    parts.push(countdownText({ x: c, y: t + 164, size: 24, prefix: '重置 15:55 · 还剩 ', parts: [[3, 'h'], [12, 'm'], [45, 's']] }))
-    parts.push(text({ x: c + w, y: t + 164, size: 24, fill: P.muted, anchor: 'end' }, '8%'))
-    parts.push(text({ x: c, y: t + 214, size: 28, weight: 600 }, '每周'))
-    parts.push(text({ x: c + w, y: t + 214, size: 26, fill: P.muted, anchor: 'end' }, '2.26 / 35'))
-    parts.push(bar({ x: c, y: t + 228, w, h: 16, pct: 7, time: 70 }))
-    parts.push(countdownText({ x: c, y: t + 274, size: 24, prefix: '重置 11/10 22:57 · 还剩 ', parts: [[2, 'd'], [3, 'h'], [12, 'm']] }))
-    parts.push(text({ x: c + w, y: t + 274, size: 24, fill: P.muted, anchor: 'end' }, '7%'))
+    parts.push(text({ x: c + w, y: t + 104, size: 26, fill: P.muted, anchor: 'end' }, '2%'))
+    parts.push(bar({ x: c, y: t + 118, w, h: 16, pct: 2, time: 55 }))
+    parts.push(countdownText({ x: c, y: t + 164, size: 24, prefix: '重置 · 还剩 ', parts: [[4, 'h'], [12, 'm']] }))
+    parts.push(text({ x: c + w, y: t + 164, size: 24, fill: P.muted, anchor: 'end' }, '每周 54%'))
+    parts.push(text({ x: c, y: t + 208, size: 26, weight: 700, fill: P.muted, spacing: 1.5 }, '按模型花费 TOP 5'))
+    const models = [
+      ['claude-sonnet-4', '$1.28'],
+      ['gpt-5', '$0.64'],
+      ['gemini-2.5-pro', '$0.31'],
+      ['o3', '$0.18'],
+      ['deepseek-v3', '$0.09'],
+    ]
+    models.forEach(([name, amount], index) => {
+      const ly = t + 244 + index * 26
+      parts.push(text({ x: c, y: ly, size: 24, fill: P.text }, name))
+      parts.push(text({ x: c + w, y: ly, size: 24, fill: P.muted, anchor: 'end' }, amount))
+    })
   }
 
-  // period card
+  // recent usage card
   {
     const t = card3.top
     const c = left + ip
     const w = innerW - ip * 2
     parts.push(rect({ x: left, y: t, w: innerW, h: card3.h, r: 26, fill: P.glassCard, stroke: P.hairline, sw: 1.4 }))
-    parts.push(text({ x: c, y: t + 58, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '本期请求'))
+    parts.push(text({ x: c, y: t + 58, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '近 30 天'))
     parts.push(text({ x: c + w, y: t + 58, size: 24, fill: P.dim, anchor: 'end' }, '每分钟自动刷新'))
     const stats = [
       ['2.5K', '请求'],
-      ['100%', '成功率'],
+      ['18', '活跃天数'],
       ['$2.16', '花费'],
+      ['296.7M', 'tokens'],
     ]
-    const bw = (w - 36) / 3
+    const bw = (w - 54) / 4
     stats.forEach(([value, label], index) => {
       const bx = c + index * (bw + 18)
       parts.push(rect({ x: bx, y: t + 84, w: bw, h: 116, r: 18, fill: 'rgba(20,24,22,0.45)', stroke: P.hairline, sw: 1.2 }))
       parts.push(text({ x: bx + bw / 2, y: t + 150, size: 36, weight: 700, anchor: 'middle' }, value))
       parts.push(text({ x: bx + bw / 2, y: t + 184, size: 24, fill: P.dim, anchor: 'middle' }, label))
     })
-    parts.push(text({ x: c, y: t + 240, size: 26, fill: P.muted }, '输入 / 输出'))
-    parts.push(text({ x: c + w, y: t + 240, size: 26, weight: 600, anchor: 'end' }, '296.7M / 1.4M'))
+    parts.push(text({ x: c, y: t + 240, size: 26, fill: P.muted }, '输入 / 输出 / 缓存'))
+    parts.push(text({ x: c + w, y: t + 240, size: 26, weight: 600, anchor: 'end' }, '296.7M / 1.4M / 88.2M'))
   }
 
   // footer
   parts.push(text({ x: left, y: footerBaseline, size: 24, fill: P.dim }, '更新于 刚刚'))
-  parts.push(text({ x: left + innerW, y: footerBaseline, size: 26, weight: 600, fill: P.brand, anchor: 'end' }, '在 Studio 打开'))
+  parts.push(text({ x: left + innerW, y: footerBaseline, size: 26, weight: 600, fill: P.brand, anchor: 'end' }, '在 Console 打开'))
 
-  // floating capsule, left-aligned with the shell, two stacked rows
+  // floating capsule, left-aligned with the shell, three stacked rows
   const capY = cy + shellH + 54
-  const canvasH = capY + 112 + 56
-  parts.push(rect({ x: cx, y: capY, w: 560, h: 112, r: 48, fill: P.glass, stroke: P.hairlineStrong, sw: 2 }))
-  parts.push(logo(cx + 24, capY + 17, 78, 20))
-  parts.push(text({ x: cx + 126, y: capY + 42, size: 26, weight: 700, fill: P.muted }, '5h'))
-  parts.push(bar({ x: cx + 172, y: capY + 27, w: 290, h: 18, pct: 8, time: 35 }))
-  parts.push(text({ x: cx + 474, y: capY + 42, size: 24, fill: P.muted }, '8%'))
-  parts.push(text({ x: cx + 126, y: capY + 92, size: 26, weight: 700, fill: P.muted }, 'W'))
-  parts.push(bar({ x: cx + 172, y: capY + 77, w: 290, h: 18, pct: 7, time: 70 }))
-  parts.push(text({ x: cx + 474, y: capY + 92, size: 24, fill: P.muted }, '7%'))
-  parts.push(`<circle cx="${cx + 532}" cy="${capY + 56}" r="5" fill="${P.brand}"/>`)
+  const canvasH = capY + 156 + 56
+  parts.push(rect({ x: cx, y: capY, w: 560, h: 156, r: 48, fill: P.glass, stroke: P.hairlineStrong, sw: 2 }))
+  parts.push(logo(cx + 24, capY + 24, 78, 20))
+  parts.push(text({ x: cx + 126, y: capY + 40, size: 26, weight: 700, fill: P.muted }, '5H'))
+  parts.push(bar({ x: cx + 190, y: capY + 25, w: 272, h: 18, pct: 2, time: 55 }))
+  parts.push(text({ x: cx + 474, y: capY + 40, size: 24, fill: P.muted }, '2%'))
+  parts.push(text({ x: cx + 126, y: capY + 86, size: 26, weight: 700, fill: P.muted }, 'W'))
+  parts.push(bar({ x: cx + 190, y: capY + 71, w: 272, h: 18, pct: 54, time: 40 }))
+  parts.push(text({ x: cx + 474, y: capY + 86, size: 24, fill: P.muted }, '54%'))
+  parts.push(text({ x: cx + 126, y: capY + 132, size: 26, weight: 700, fill: P.muted }, 'M'))
+  parts.push(bar({ x: cx + 190, y: capY + 117, w: 272, h: 18, pct: 31, time: 20 }))
+  parts.push(text({ x: cx + 474, y: capY + 132, size: 24, fill: P.muted }, '31%'))
+  parts.push(`<circle cx="${cx + 532}" cy="${capY + 78}" r="5" fill="${P.brand}"/>`)
 
   return canvas({ w: W, h: canvasH, body: parts.join('\n') })
 }
@@ -317,9 +316,7 @@ function settings() {
   const iw = w - pad * 2
 
   let y = 262
-  const card1 = { top: y, h: 268 }
-  y = card1.top + card1.h + gap
-  const card2 = { top: y, h: 318 }
+  const card2 = { top: y, h: 380 }
   y = card2.top + card2.h + gap
   const card3 = { top: y, h: 268 }
   y = card3.top + card3.h + gap
@@ -333,53 +330,48 @@ function settings() {
 
   // page header
   parts.push(logo(x, 66, 96, 24))
-  parts.push(text({ x: x + 124, y: 126, size: 44, weight: 700 }, 'Command Code'))
+  parts.push(text({ x: x + 124, y: 126, size: 44, weight: 700 }, 'OpenCode'))
   parts.push(text({ x: x + 126, y: 166, size: 28, fill: P.muted }, '@demo'))
   parts.push(rect({ x: x + 470, y: 94, w: 108, h: 46, r: 23, fill: '#2c2c2e', stroke: 'rgba(255,255,255,0.14)', sw: 1.5 }))
-  parts.push(text({ x: x + 524, y: 125, size: 24, weight: 700, fill: P.brand, anchor: 'middle' }, 'GOAT'))
+  parts.push(text({ x: x + 524, y: 125, size: 24, weight: 700, fill: P.brand, anchor: 'middle' }, 'OWNER'))
   parts.push(text({ x: x + w - 120, y: 125, size: 26, fill: P.dim, anchor: 'end' }, '更新于 刚刚'))
   parts.push(rect({ x: x + w - 100, y: 94, w: 100, h: 46, r: 14, fill: 'none', stroke: P.border, sw: 1.6 }))
   parts.push(text({ x: x + w - 50, y: 125, size: 24, fill: P.text, anchor: 'middle' }, '刷新'))
 
-  // credits
-  {
-    const t = card1.top
-    parts.push(rect({ x, y: t, w, h: card1.h, r: 26, fill: P.card, stroke: P.border, sw: 1.5 }))
-    parts.push(text({ x: c, y: t + 56, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '套餐额度'))
-    parts.push(text({ x: c, y: t + 128, size: 60, weight: 700 }, '67.74'))
-    parts.push(text({ x: c + 198, y: t + 128, size: 30, fill: P.muted }, '/ 70 credits'))
-    parts.push(bar({ x: c, y: t + 150, w: iw, h: 18, pct: 3, time: 55 }))
-    parts.push(text({ x: c, y: t + 208, size: 26, fill: P.muted }, '已用 2.26 / 70 credits'))
-    parts.push(text({ x: c + iw, y: t + 208, size: 26, fill: P.muted, anchor: 'end' }, '3.2%'))
-    parts.push(text({ x: c, y: t + 244, size: 26, fill: P.dim }, '本期 11/3 – 12/3 · 还剩 21d 6h'))
-  }
-
-  // windows
+  // usage windows + per-model top 5
   {
     const t = card2.top
     parts.push(rect({ x, y: t, w, h: card2.h, r: 26, fill: P.card, stroke: P.border, sw: 1.5 }))
     parts.push(text({ x: c, y: t + 56, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '用量窗口'))
     parts.push(text({ x: c, y: t + 104, size: 28, weight: 600 }, '5 小时'))
-    parts.push(text({ x: c + iw, y: t + 104, size: 26, fill: P.muted, anchor: 'end' }, '1.17 / 14'))
-    parts.push(bar({ x: c, y: t + 118, w: iw, h: 16, pct: 8, time: 35 }))
-    parts.push(countdownText({ x: c, y: t + 164, size: 24, prefix: '重置 15:55 · 还剩 ', parts: [[3, 'h'], [12, 'm'], [45, 's']] }))
-    parts.push(text({ x: c + iw, y: t + 164, size: 24, fill: P.muted, anchor: 'end' }, '8%'))
-    parts.push(text({ x: c, y: t + 222, size: 28, weight: 600 }, '每周'))
-    parts.push(text({ x: c + iw, y: t + 222, size: 26, fill: P.muted, anchor: 'end' }, '2.26 / 35'))
-    parts.push(bar({ x: c, y: t + 236, w: iw, h: 16, pct: 7, time: 70 }))
-    parts.push(countdownText({ x: c, y: t + 282, size: 24, prefix: '重置 11/10 22:57 · 还剩 ', parts: [[2, 'd'], [3, 'h'], [12, 'm']] }))
-    parts.push(text({ x: c + iw, y: t + 282, size: 24, fill: P.muted, anchor: 'end' }, '7%'))
+    parts.push(text({ x: c + iw, y: t + 104, size: 26, fill: P.muted, anchor: 'end' }, '2%'))
+    parts.push(bar({ x: c, y: t + 118, w: iw, h: 16, pct: 2, time: 55 }))
+    parts.push(countdownText({ x: c, y: t + 164, size: 24, prefix: '重置 · 还剩 ', parts: [[4, 'h'], [12, 'm']] }))
+    parts.push(text({ x: c + iw, y: t + 164, size: 24, fill: P.muted, anchor: 'end' }, '每周 54%'))
+    parts.push(text({ x: c, y: t + 208, size: 26, weight: 700, fill: P.muted, spacing: 1.5 }, '按模型花费 TOP 5'))
+    const models = [
+      ['claude-sonnet-4', '$1.28'],
+      ['gpt-5', '$0.64'],
+      ['gemini-2.5-pro', '$0.31'],
+      ['o3', '$0.18'],
+      ['deepseek-v3', '$0.09'],
+    ]
+    models.forEach(([name, amount], index) => {
+      const ly = t + 244 + index * 26
+      parts.push(text({ x: c, y: ly, size: 24, fill: P.text }, name))
+      parts.push(text({ x: c + iw, y: ly, size: 24, fill: P.muted, anchor: 'end' }, amount))
+    })
   }
 
-  // period requests
+  // recent usage
   {
     const t = card3.top
     parts.push(rect({ x, y: t, w, h: card3.h, r: 26, fill: P.card, stroke: P.border, sw: 1.5 }))
-    parts.push(text({ x: c, y: t + 56, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '本期请求'))
+    parts.push(text({ x: c, y: t + 56, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '近 30 天'))
     parts.push(text({ x: c + iw, y: t + 56, size: 24, fill: P.dim, anchor: 'end' }, '每分钟自动刷新'))
     const stats = [
       ['2.5K', '请求'],
-      ['100%', '成功率'],
+      ['18', '活跃天数'],
       ['$2.16', '花费'],
       ['296.7M', 'tokens'],
     ]
@@ -390,20 +382,18 @@ function settings() {
       parts.push(text({ x: bx + bw / 2, y: t + 146, size: 34, weight: 700, anchor: 'middle' }, value))
       parts.push(text({ x: bx + bw / 2, y: t + 178, size: 22, fill: P.dim, anchor: 'middle' }, label))
     })
-    parts.push(text({ x: c, y: t + 232, size: 25, fill: P.muted }, '输入 / 输出'))
-    parts.push(text({ x: c + iw, y: t + 232, size: 25, weight: 600, anchor: 'end' }, '296.7M / 1.4M'))
+    parts.push(text({ x: c, y: t + 232, size: 25, fill: P.muted }, '输入 / 输出 / 缓存'))
+    parts.push(text({ x: c + iw, y: t + 232, size: 25, weight: 600, anchor: 'end' }, '296.7M / 1.4M / 88.2M'))
   }
 
-  // plan tier
+  // workspace
   {
     const t = card4.top
     parts.push(rect({ x, y: t, w, h: card4.h, r: 26, fill: P.card, stroke: P.border, sw: 1.5 }))
-    parts.push(text({ x: c, y: t + 56, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '套餐档位'))
-    parts.push(text({ x: c, y: t + 122, size: 28, weight: 600 }, 'GOAT'))
-    parts.push(rect({ x: c + 150, y: t + 92, w: 310, h: 46, r: 12, fill: '#1c211f', stroke: P.border, sw: 1.4 }))
-    parts.push(text({ x: c + 170, y: t + 123, size: 24, fill: P.text }, '按订阅自动识别'))
-    parts.push(text({ x: c + 440, y: t + 123, size: 22, fill: P.dim, anchor: 'end' }, '▾'))
-    parts.push(text({ x: c + iw, y: t + 122, size: 24, fill: P.dim, anchor: 'end' }, '窗口上限 14 / 35'))
+    parts.push(text({ x: c, y: t + 56, size: 30, weight: 700, fill: P.muted, spacing: 2 }, '工作区'))
+    parts.push(text({ x: c, y: t + 122, size: 28, weight: 600 }, '@demo / owner'))
+    parts.push(text({ x: c + 320, y: t + 122, size: 24, fill: P.muted }, 'scopes: usage:read'))
+    parts.push(text({ x: c + iw, y: t + 122, size: 24, fill: P.dim, anchor: 'end' }, 'oc_live_…'))
   }
 
   // API key
@@ -419,7 +409,7 @@ function settings() {
     parts.push(text({ x: c + iw - 170, y: t + 160, size: 26, weight: 600, fill: '#16181a', anchor: 'middle' }, '保存'))
     parts.push(rect({ x: c + iw - 104, y: t + 124, w: 104, h: 56, r: 12, fill: 'none', stroke: P.border, sw: 1.4 }))
     parts.push(text({ x: c + iw - 52, y: t + 160, size: 26, fill: P.text, anchor: 'middle' }, '清除'))
-    parts.push(text({ x: c, y: t + 222, size: 22, fill: P.dim }, '密钥只保存在 DSH 的凭据库里，不会写进配置文件，也不会发给浏览器。'))
+    parts.push(text({ x: c, y: t + 222, size: 20, fill: P.dim }, '仅存 DSH 凭据库 · 需 Owner/Admin 或服务账号，勾选 Usage: Read 且有 Go 订阅。'))
   }
 
   return canvas({ w: W, h: H, body: parts.join('\n') })

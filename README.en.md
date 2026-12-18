@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Command Code usage panel for DeepSeek Harness" width="100%" />
+  <img src="assets/banner.png" alt="OpenCode usage panel for DeepSeek Harness" width="100%" />
 </p>
 
-<h1 align="center">Command Code usage panel</h1>
+<h1 align="center">OpenCode usage panel</h1>
 
 <p align="center">
-  See your Command Code credits, limits and request stats without leaving DeepSeek Harness.
+  See your OpenCode Go 5-hour / weekly / monthly usage, recent usage and per-model spend without leaving DeepSeek Harness.
 </p>
 
 <p align="center">
@@ -13,23 +13,25 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@yumiku/dsh-commandcode-quota"><img alt="npm" src="https://img.shields.io/npm/v/@yumiku/dsh-commandcode-quota?color=0ea97a" /></a>
-  <a href="https://github.com/miko-cn/dsh-commandcode-quota/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/miko-cn/dsh-commandcode-quota/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="dsh" src="https://img.shields.io/badge/dsh-%E2%89%A50.2.0-0ea97a" />
+  <a href="https://github.com/xkxkiscoder/dsh-opencode-quota"><img alt="stars" src="https://img.shields.io/github/stars/xkxkiscoder/dsh-opencode-quota?style=social" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue" /></a>
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="powered by dsh" src="https://img.shields.io/badge/powered_by_dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white" /></a>
 </p>
 
 ---
 
+> **About this fork**: This project is forked from [miko-cn/dsh-commandcode-quota](https://github.com/miko-cn/dsh-commandcode-quota) (the original "Command Code usage panel" by Miko), and keeps the MIT license. This fork replaces the Command Code `/alpha/*` data source with OpenCode Console and OpenCode Go: it shows 5-hour / weekly / monthly usage, last-30-day usage and per-model spend, drops the original plan tiers, Command Code windows and monthly budget card, and renames the package to `dsh-opencode-quota`. Both plugins use different routes and Settings section ids, so they can coexist in one DSH profile. Thanks to the original author.
+
 ## What is it
 
-If you run models through Command Code, you probably open its website a few times a day just to check "how much of this month's credits is left, and how close am I to the 5-hour limit".
+If you use OpenCode Go, you probably open the Console a few times a day to check "how much of the 5-hour / weekly / monthly allowance is left, what did I spend recently, which model is the most expensive".
 
 This plugin moves that into DeepSeek Harness:
 
-- **a Settings page** with credits, limits and request stats in one place;
-- **a floating capsule** that stays on screen with two progress bars and a live countdown;
+- **a Settings page** with 5-hour / weekly / monthly usage, recent usage, per-model spend top 5 in one place;
+- **a floating capsule** that stays on screen with three progress bars — 5-hour, weekly and monthly usage — plus reset countdowns;
 - click the capsule for the full panel; drag it anywhere;
 - no second login, no tab switching.
 
@@ -41,103 +43,101 @@ This plugin moves that into DeepSeek Harness:
   <img src="assets/preview-settings.png" alt="Settings page" width="50%" />
 </p>
 
-<p align="center"><sub>Left: the panel · Right: Settings → Command Code</sub></p>
+<p align="center"><sub>Left: the panel · Right: Settings → OpenCode</sub></p>
 
 ## Get started in a minute
 
 ### 1. Install
 
-```pwsh
-dsh plugin --profile <profile> add @yumiku/dsh-commandcode-quota
-```
+This plugin is **not published on npm** — install it from the GitHub source:
 
-Or ask the agent in a DSH session to run `plugin_manager` → `install_bundle` with `@yumiku/dsh-commandcode-quota`.
+1. Copy the repository URL: `https://github.com/xkxkiscoder/dsh-opencode-quota`
+2. Open DSH → **Plugins → Add plugin**, paste that URL and install. DSH pulls the source from GitHub into the current profile.
 
-### 2. Add an API key (usually not needed)
+Do not search for a package name on npm or Discover. The `market/index.json` in this repo depends on npm publish timestamps, so that index is not usable for this fork.
 
-- If you have signed in with `cmd login`, or DSH already uses Command Code as its model provider, the plugin reuses that key — **skip this step**.
-- Otherwise: **Settings → Command Code → API key**, or open the floating capsule and paste it right there (the capsule shows the field when no key is configured).
+### 2. Add an API key (permissions matter)
 
-The key lives in the DSH credential store only — never in config files, never sent to the browser.
+- **Settings → OpenCode → API key**, or open the floating capsule and paste it right there (the capsule shows the field when no key is configured);
+- or set the `OPENCODE_API_KEY` environment variable (aliases: `OPENCODE_API_TOKEN`, `OC_API_KEY`, `OPENCODE_GO_API_KEY`, `OPENCODEGO_API_KEY`, `OPENCODE_CONSOLE_TOKEN`).
+
+**Key permissions are the usual pitfall.** OpenCode's usage export requires `usage:read`, and Go usage needs an active Go subscription. A regular member key gets **403** from the export and can only call `/api/v2/me`. Use either:
+
+- an **Owner / Admin personal key**, or
+- a **service-account key**;
+
+and tick **Usage: Read** when creating it (`Read only` and `Full access` both include this scope).
+
+Keys saved from Settings go only into the DSH credential store and are never sent to the browser. You can also put a key directly in the plugin config's `apiKey` (not recommended, since it ends up in a config file).
 
 ### 3. Reload the page
 
-A "Command Code" tab appears in Settings, and the floating capsule shows up at the bottom right — drag it wherever you like.
-
-<details>
-<summary>Other ways to install (GitHub Release / self-hosted index)</summary>
-
-Prebuilt package from GitHub Releases:
-
-```text
-https://github.com/miko-cn/dsh-commandcode-quota/releases/latest/download/dsh-commandcode-quota.tgz
-```
-
-If you run the official custom-index bundle, add this to **Plugins → Discover → Manage index sources** and install from Discover:
-
-```text
-https://raw.githubusercontent.com/miko-cn/dsh-commandcode-quota/main/market/index.json
-```
-
-</details>
+An "OpenCode" tab appears in Settings, and the floating capsule shows up at the bottom right — drag it wherever you like.
 
 ## What the numbers mean
 
-### Plan credits
+### 5-hour / weekly / monthly usage
 
-Command Code's monthly credits are one pool. The panel shows remaining / total in credits, the used percentage, the billing-cycle range, and **how long until renewal** (e.g. "Cycle 11/3 – 12/3 · 25d 1h left"). Credits reset monthly and do not roll over; purchased and free credits are listed separately.
+The three windows come from OpenCode Go's `GET https://opencode.ai/inference/go/v1/usage`, called with the same Go key (a personal key or a service-account key works). It returns three meters:
 
-### 5-hour / weekly windows
+| Meter | Meaning | Reset |
+| --- | --- | --- |
+| `rolling` | rolling 5-hour window, 20% of the monthly allowance | five hours after first use; before it starts, five hours from now |
+| `weekly` | weekly window, 50% of the monthly allowance | Monday 00:00 UTC |
+| `monthly` | monthly allowance | your billing cycle, shown as `resetsAt` |
 
-Besides the monthly pool, Command Code paces you with two rolling limits: how much you may spend in **any 5 hours** and **any 7 days**. They do not reset on calendar boundaries — a window starts with your first request.
+The panel and capsule show each meter's `percent` and a countdown to `resetsAt`; `status: rate-limited` is marked red as "rate-limited". This endpoint needs an active Go subscription; without one it returns 403 / EntitlementError and the panel says the windows are unreadable instead of showing 0%.
 
-The two bars in the capsule are exactly these windows, with a live countdown on the right:
+### Recent usage
 
-- the **blue tick** on a bar is how much of that window has already elapsed: fill right of the tick means you are burning faster than the clock, and the tick turns red
-- 5-hour window: `3h 12m 45s` (the seconds tick — that is the countdown, not a data refresh)
-- weekly window: `2d 3h 12m`
+Usage comes from the `GET /api/v2/usage/export` CSV, summarized over the last 30 days:
 
-A leading zero unit is dropped, e.g. `59m 59s`.
+| Number | Meaning |
+| --- | --- |
+| Requests | sum of `requests` |
+| Spend | sum of `cost_usd` (`cost_micro_cents` is kept for reconciliation) |
+| Tokens | `input_tokens` / `output_tokens` / cache read and write tokens |
+| Active days | distinct `day` values with requests |
 
-### Requests this period
+`usageRange` controls whether the API returns `7d` / `30d` / `90d` of raw data; the panel summarizes the latest 30 days available (default `90d`, so a whole UTC month is always covered).
 
-Counted per billing period: requests, success rate, spend, input/output tokens. Opening the panel forces a refresh; after that it updates every minute. The footer shows "updated X seconds ago".
+### Workspace
 
-### Plan tier
-
-The plugin detects your plan automatically (Go / GOAT / Pro / Max / Ultra / Teams Pro); window caps come from Command Code live. You can override the tier in Settings — it only changes display and conversions, never your subscription.
+`GET /api/v2/me` works with any valid key. The panel uses it for the `workspace`, `credential`, `effective_role`, `permissions` / `scopes` and `key_prefix`, so you can confirm at a glance whether the key is Owner / Admin or a service account.
 
 ### The floating capsule
 
 - Drag it anywhere; the position is remembered;
 - loads on startup (skeleton bars first, never silently empty);
 - refreshes when you switch back to DSH;
-- turns amber at 70% and red at 90% for credits or either window;
-- turn on "Compact capsule" in Settings for a smaller pill (about 119 × 36) with just the icon and the two bars; clicking, dragging and the panel behave the same;
+- turns amber at 70% and red at 90% for any of the three windows;
 - hide it from the Settings page if you prefer.
 
 ## FAQ
 
 **Do I need another account?**
-No — your existing Command Code account is enough.
+No — your existing OpenCode Console account is enough, but the key must belong to an Owner / Admin or a service account with `Usage: Read`.
 
 **Is my API key uploaded anywhere?**
 No. The key is only used by the DSH host process; the browser only receives the shaped numbers.
 
-**Why 14 / 35?**
-Those are GOAT's 5-hour and weekly caps in credits. Other tiers have different caps, and the panel always shows the live value for your plan. Credits are not dollars: on full-allowance models 1 credit ≈ $1 of usage, while high-allowance models convert at their own rate.
+**Why do I see 403 / no usage?**
+A regular member key can only call `/api/v2/me`; `/api/v2/usage/export` returns 403 for members. Switch to an Owner / Admin personal key or a service-account key, created with Usage: Read (`Read only` / `Full access` both qualify).
 
-**The numbers differ from the website.**
-The panel counts per billing period and the website can lag a few minutes; hit refresh or reopen the panel to force the latest values.
+**When do the three windows reset?**
+The rolling 5-hour window starts at first use; the weekly window resets Monday 00:00 UTC; the monthly one follows your billing cycle. The countdowns use the API's `resetsAt` directly.
+
+**The numbers differ from the Console website.**
+The panel summarizes the CSV export and the website can lag a few minutes; hit refresh or reopen the panel to force the latest values.
 
 **The capsule disappeared.**
-Open **Settings → Command Code** and turn "Show the floating widget" back on.
+Open **Settings → OpenCode** and turn "Show the floating widget" back on.
 
 **I see `Failed to load plugins` on startup.**
 A 1.0.2 issue (an undeclared client service); fixed in 1.0.4 — upgrade to the latest version.
 
 **Does it hammer the API?**
-It refreshes when you open the panel, every minute while it is open, and every 5 minutes by default in the background capsule (1–10 minutes, configurable in Settings); nothing runs while the page is hidden. Each refresh calls 4 Command Code endpoints.
+It refreshes when you open the panel, every minute while it is open, and every 5 minutes by default in the background capsule (1–10 minutes, configurable in Settings); nothing runs while the page is hidden. Each refresh calls at most 3 OpenCode endpoints: `/api/v2/me`, `/api/v2/usage/export`, `/inference/go/v1/usage`.
 
 **Is there a Chinese UI?**
 Yes. UI text follows the DSH language setting (Chinese and English are bundled), and this README has a [Chinese version](README.md).
@@ -147,24 +147,25 @@ Yes. UI text follows the DSH language setting (Chinese and English are bundled),
 Usually you do not need this. To tune it, add to the profile's `cordis.patch.yml`:
 
 ```yaml
-- id: commandcode-quota
-  name: '@yumiku/dsh-commandcode-quota'
+- id: opencode-quota
+  name: 'dsh-opencode-quota'
   config:
     apiKey: ''                 # empty = auto-detect; prefer the Settings page
-    apiKeyEnv: COMMAND_CODE_API_KEY
-    apiBase: https://api.commandcode.ai
-    planOverride: ''           # default tier; the Settings choice wins
+    apiKeyEnv: OPENCODE_API_KEY
+    apiBase: https://opencode.ai/console
+    goApiBase: https://opencode.ai/inference/go
     cacheMs: 45000             # background cache (opening the panel bypasses it)
-    timeoutMs: 12000
+    timeoutMs: 15000
+    usageRange: '90d'          # export range: 7d / 30d / 90d
 ```
 
 <details>
 <summary>API key lookup order</summary>
 
-1. The key saved from the Settings page (DSH credential store, `COMMAND_CODE_API_KEY`)
-2. Environment variable `COMMAND_CODE_API_KEY` (renameable via `apiKeyEnv`)
-3. Environment variables `COMMANDCODE_API_KEY`, `COMMAND_API_KEY`
-4. `~/.commandcode/auth.json` (written by `cmd login`)
+1. The key saved from the Settings page (DSH credential store, `OPENCODE_API_KEY`)
+2. Environment variable `OPENCODE_API_KEY` (renameable via `apiKeyEnv`)
+3. Alias variables `OPENCODE_API_TOKEN`, `OC_API_KEY`, `OPENCODE_GO_API_KEY`, `OPENCODEGO_API_KEY`, `OPENCODE_CONSOLE_TOKEN`
+4. OpenCode CLI `auth.json` (`~/.local/share/opencode/`, `~/.config/opencode/`, `~/.opencode/`; on Windows also `%APPDATA%\opencode\`)
 5. `~/.dsh/.credentials.yaml`
 
 </details>
@@ -174,28 +175,36 @@ Usually you do not need this. To tune it, add to the profile's `cordis.patch.yml
 ```mermaid
 flowchart LR
   subgraph Browser[DSH Web UI]
-    S[Settings · Command Code]
+    S[Settings · OpenCode]
     C[Floating capsule + panel]
   end
   subgraph Host[DSH Host]
-    R[HOST routes<br/>/dsh-commandcode/api/*]
+    R[HOST routes<br/>/dsh-opencode/api/*]
     K[(DSH credential store)]
   end
-  CC[api.commandcode.ai<br/>/alpha/whoami · billing · usage/summary]
+  OC[opencode.ai<br/>/console/api/v2/me · usage/export<br/>/inference/go/v1/usage]
 
   S -->|read / save key| R
   C -->|read report| R
-  R -->|Bearer key| CC
+  R -->|Bearer key| OC
   K --> R
 ```
 
-The host process calls Command Code's internal endpoints (the same ones the `cmd` CLI's `/usage` view uses), shapes one report and serves it on same-origin routes; the page only reads that report. Both routes go through DSH's request gate.
+The host process calls OpenCode Console's endpoints with the API key, shapes one report and serves it on same-origin routes; the page only reads that report. Both routes go through DSH's request gate, and the key never reaches the browser.
 
 | Route | Purpose |
 | --- | --- |
-| `GET /dsh-commandcode/api/report` | account, credits, windows, period requests (`?refresh=1` bypasses cache) |
-| `GET /dsh-commandcode/api/key` | whether a key is configured, its source, whether it is writable (never the value) |
-| `POST /dsh-commandcode/api/key` | save / clear the key (into the DSH credential store) |
+| `GET /dsh-opencode/api/report` | workspace / role, three usage windows, recent usage, per-model spend (`?refresh=1` bypasses cache) |
+| `GET /dsh-opencode/api/key` | whether a key is configured, its source, whether it is writable (never the value) |
+| `POST /dsh-opencode/api/key` | save / clear the key (into the DSH credential store) |
+
+The three OpenCode endpoints used:
+
+| Endpoint | Returns | Access |
+| --- | --- | --- |
+| `GET /api/v2/me` | `workspace`, `credential`, `effective_role`, `permissions`, `scopes`, `key_prefix` | any valid key |
+| `GET /api/v2/usage/export?range=7d\|30d\|90d[&user_id=]` | CSV: `day,user_type,user_id,user_name,provider,model,requests,input_tokens,output_tokens,cache_read_tokens,cache_write_5m_tokens,cache_write_1h_tokens,cost_micro_cents,cost_usd` | `usage:read`; 403 for member keys |
+| `GET /inference/go/v1/usage` | `usage.rolling` / `weekly` / `monthly`: `status`, `percent`, `resetsAt` | a valid Go subscription key |
 
 ## Development
 
@@ -205,6 +214,7 @@ Plain JavaScript, no build step:
 node --check index.js
 node --check client.js
 node test/test-client.mjs          # stubbed browser: slot registration, settings, capsule, popover
+node test/test-host-mock.mjs       # mocked endpoints: report fields (no network)
 node test/test-host.mjs <api-key>  # real API: report + key status
 node scripts/check-locales.mjs     # zh/en string parity
 ```
@@ -217,17 +227,18 @@ $env:SHARP_PATH='<path-to-node_modules>/sharp'; node scripts/make-assets.mjs
 
 ## Publishing
 
-- **npm**: `@yumiku/dsh-commandcode-quota`, `npm publish` (`publishConfig.access=public`)
+This fork publishes no npm package; users install it from the GitHub source URL:
+
 - **CI**: syntax, manifest, client smoke test and `npm pack --dry-run` on every push / PR
-- **Release**: pushing a `v*` tag packs the plugin and creates a GitHub Release with a version-free `dsh-commandcode-quota.tgz`
-- **Marketplace**: submission draft in [`marketplace/awesome-dsh-plugin.yml`](marketplace/awesome-dsh-plugin.yml)
-- **Self-hosted Discover index**: `market/index.json` (generated by `scripts/build-index.mjs`)
+- **Release**: pushing a `v*` tag packs the plugin and creates a GitHub Release with a version-free `dsh-opencode-quota.tgz`
+- **Marketplace**: submission draft in [`marketplace/awesome-dsh-plugin.yml`](marketplace/awesome-dsh-plugin.yml); `market/index.json` depends on npm publish timestamps and is not usable for this fork
 
 ## Known limitations
 
-- Per-request details only exist behind Command Code Studio's signed-in web API (cookie-based), so the panel shows period summaries only.
-- Command Code's `/alpha/*` endpoints are internal to its CLI and have no public stability promise; missing fields degrade instead of breaking the panel.
-- Command Code is a third-party service; this plugin is an unofficial dashboard for it.
+- Usage is a per-day / per-model CSV summary; there is no per-request detail.
+- Member keys get 403 on usage export; the panel then only shows `/api/v2/me` workspace information and the Go usage windows.
+- These OpenCode Console endpoints have no public stability promise; missing fields degrade instead of breaking the panel.
+- OpenCode is a third-party service; this plugin is an unofficial dashboard for it.
 
 ## License
 

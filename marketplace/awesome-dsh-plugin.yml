@@ -1,7 +1,7 @@
 # Submission draft for github.com/awesome-dsh-plugin/awesome-dsh-plugin
 #
 # Open a PR adding exactly one file:
-#   data/plugins/miko-cn__dsh-commandcode-quota.yml
+#   data/plugins/xkxkiscoder__dsh-opencode-quota.yml
 # with the content below. CI checks that this repo's package.json declares
 # `dsh.bundle`, that the repository is at least one day old, and that the icon
 # is a GitHub-hosted raster image. npm publishing is optional and picked up
@@ -9,13 +9,13 @@
 #
 # The `name` / `url` below must match the GitHub repository exactly; update both
 # here and in package.json if the repository is renamed before submission.
-url: https://github.com/miko-cn/dsh-commandcode-quota
-name: miko-cn/dsh-commandcode-quota
+url: https://github.com/xkxkiscoder/dsh-opencode-quota
+name: xkxkiscoder/dsh-opencode-quota
 category: usage
 description:
-  en: 'Command Code usage panel for DeepSeek Harness: plan credits, 5-hour and weekly windows, per-period request stats, plan tiers, and an in-app API key editor, delivered as a Settings tab plus a draggable floating capsule.'
-  zh: 'DSH 里的 Command Code 用量面板：套餐额度、5 小时 / 每周窗口、本期请求统计、套餐档位与内置 API key 编辑，包含设置页与可拖动浮窗。'
-icon: https://raw.githubusercontent.com/miko-cn/dsh-commandcode-quota/main/icon.png
+  en: 'OpenCode usage panel for DeepSeek Harness: 5-hour / weekly / monthly Go usage meters, last-30-day requests / spend / tokens / active days, per-model spend top 5, and an in-app API key editor, delivered as a Settings tab plus a draggable floating capsule. Requires an Owner/Admin or service-account key with Usage: Read and an active Go subscription.'
+  zh: 'DSH 里的 OpenCode 用量面板：五小时 / 每周 / 每月 Go 用量、近 30 天请求 / 花费 / token / 活跃天数、按模型花费 Top 5 与内置 API key 编辑，包含设置页与可拖动浮窗。密钥需 Owner/Admin 或服务账号，勾选 Usage: Read，并有有效的 Go 订阅。'
+icon: https://raw.githubusercontent.com/xkxkiscoder/dsh-opencode-quota/main/icon.png
 # Prebuilt tarball so the storefront can offer an install without a source build.
 # The asset name is version-free, so this URL survives future releases.
-tarball: https://github.com/miko-cn/dsh-commandcode-quota/releases/latest/download/dsh-commandcode-quota.tgz
+tarball: https://github.com/xkxkiscoder/dsh-opencode-quota/releases/latest/download/dsh-opencode-quota.tgz

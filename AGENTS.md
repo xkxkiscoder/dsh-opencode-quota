@@ -8,20 +8,22 @@
 一个 DeepSeek Harness（DSH）Web 插件：Host 半取数、Client 半展示。
 纯 JavaScript，**没有构建步骤**，**零运行时依赖**。
 
+数据源是 OpenCode Console 的 `/api/v2/me`、`/api/v2/usage/export`，以及 Go 用量的 `/inference/go/v1/usage`（返回 rolling/weekly/monthly 三个窗口）。不含预算策略：CSV 用量导出需要 Owner/Admin 或服务账号密钥（`usage:read`），普通成员密钥返回 403；Go 用量需要有效订阅。
+
 | 账号 | 用途 |
 | --- | --- |
-| GitHub `miko-cn` | 仓库、Release、市场 PR |
-| npm `yumiku` | `@yumiku/dsh-commandcode-quota`（发布需 2FA 网页认证） |
+| GitHub `xkxkiscoder` | 仓库、Release、市场 PR |
+| npm `cutmoonlate` | `dsh-opencode-quota`（发布需 2FA 网页认证） |
 
 ## 仓库地图
 
 | 路径 | 职责 | 什么时候动 |
 | --- | --- | --- |
-| `index.js` | Host：解析 key、调 Command Code `/alpha/*`、整理报表、注册同源路由、key 管理 | 改数据源/接口时 |
+| `index.js` | Host：解析 key、调 OpenCode Console `/api/v2/*`、整理报表、注册同源路由、key 管理 | 改数据源/接口时 |
 | `client.js` | Client：`settings.section`、`settings.section.icon`、`shell.overlay`；浮窗与浮层 | 改界面时 |
 | `cordis.patch.yml` | bundle patch：插入插件行与默认 config | 改默认配置时 |
 | `locale/zh.json`、`locale/en.json` | 插件列表里的标题/描述（meta） | 改文案时 |
-| `market/index.json` + `market/icon.webp` | 自建 format-1 Discover 索引 | **每次发版后**用脚本重建 |
+| `market/index.json` + `market/icon.webp` | 自建 format-1 Discover 索引 | **每次发版后**用脚本重建（新包名未发布前手工同步） |
 | `assets/` | README 的 banner 与界面预览 | 界面文案/布局变化后用脚本重渲染 |
 | `test/` | 客户端桩测试 + Host 真实接口测试 | 改行为时同步补 |
 | `scripts/build-index.mjs` | 从 `package.json` + npm 发布时间生成索引 | 不用手改 `market/index.json` |
@@ -34,9 +36,9 @@
 
 ## 硬规则（代码）
 
-1. **包名三处必须一致**：`package.json` 的 `name`、`cordis.patch.yml` 的 `name`、`client.js` 的 `__ModuleLoader__.load({ id })`。改名后必须重新安装 bundle，并同步 `market/index.json`、README 与投稿条目。
+1. **包名三处必须一致**：`package.json` 的 `name`、`cordis.patch.yml` 的 `name`、`client.js` 的 `__ModuleLoader__.load({ id })`（当前均为 `dsh-opencode-quota`；路由 / 插件 id 为 `opencode-quota`）。改名后必须重新安装 bundle，并同步 `market/index.json`、README 与投稿条目。
 2. **零运行时依赖**：只用 Node 内置模块和浏览器全局（`react` 由宿主提供）。devDependency 只有索引校验器。
-3. **API key 只留在 Host**：浏览器永远拿不到 key；新增接口必须挂在 `/dsh-commandcode/api/*` 下并走 DSH 请求门禁。
+3. **API key 只留在 Host**：浏览器永远拿不到 key；新增接口必须挂在 `/dsh-opencode/api/*` 下并走 DSH 请求门禁。
 4. **不引入构建步骤**：源码即产物，`node --check` 通过就应该能跑。
 5. **客户端 service 必须写进 `inject`**：`slots`、`locale` 等用到就要声明。直接读未声明的 `ctx.<service>` 会抛 `cannot get property "..." without inject`，导致 Desktop 启动时报 `web boot: entry did not activate`（**且不带原因**）。
 6. **`apply` 每一步单独 try/catch**：失败时在页面留可见错误（`bootFailure` 红框），不要让整个入口挂掉。
@@ -60,11 +62,12 @@
 node --check index.js
 node --check client.js
 node test/test-client.mjs           # 无需网络：槽位注册、设置页、浮窗、浮层
+node test/test-host-mock.mjs        # 无需网络：mock Console 三接口，校验报表字段
 node test/test-host.mjs <api-key>   # 真实接口：报表 + key 状态（仅本地，勿把 key 写进仓库）
 
 node scripts/check-locales.mjs      # 中英文 key 对齐
 npm install                         # 仅装索引校验器
-npm run build:index                 # 重建 market/index.json
+npm run build:index                 # 重建 market/index.json（新包名未发布前它会失败，market/index.json 需手工同步）
 npm run validate:index              # 官方校验器
 ```
 
@@ -80,9 +83,9 @@ $env:SHARP_PATH='<node_modules>/sharp'; node scripts/make-assets.mjs
 
 1. 改 `package.json` 的 `version`（SemVer；修 bug 用 patch，功能用 minor）。
 2. 本地跑：两个 `node --check`、`test/test-client.mjs`、`check:locales`、`validate:index`。
-3. `npm publish`（用户手动，2FA 网页认证）。等待 registry 生效：`npm view @yumiku/dsh-commandcode-quota version` 应返回新版本（可能显示 `202 being processed`，需要半分钟到几分钟）。
+3. `npm publish`（用户手动，2FA 网页认证）。等待 registry 生效：`npm view dsh-opencode-quota version` 应返回新版本（可能显示 `202 being processed`，需要半分钟到几分钟）。
 4. `npm run build:index` → 提交 `market/index.json`（提交信息如 `chore: point the Discover index at X.Y.Z`）。
-5. `git tag vX.Y.Z && git push origin main --tags` → release 工作流自动打包并创建 GitHub Release（资产名固定 `dsh-commandcode-quota.tgz`）。
+5. `git tag vX.Y.Z && git push origin main --tags` → release 工作流自动打包并创建 GitHub Release（资产名固定 `dsh-opencode-quota.tgz`）。
 6. 验证：`npm view ... version`、`gh release view vX.Y.Z`、raw 索引版本、CI/Release 工作流均绿。
 7. 同步目录渠道（见下），并在现有 issue 里留言新版本。
 8. 如果行为/FAQ 变了，更新 README（中英两版）与 `marketplace/awesome-dsh-plugin.yml`。
@@ -93,11 +96,6 @@ $env:SHARP_PATH='<node_modules>/sharp'; node scripts/make-assets.mjs
 | --- | --- | --- |
 | **npm** | `npm publish`（2FA） | 包的 `repository` 必须回指本仓库 |
 | **GitHub** | 公开仓库 + `dsh-plugin` topic + Release tarball | 多个目录按 topic 自动抓取 |
-| **awesome-dsh-plugin**（dshmarket 的数据源） | PR 新增 `data/plugins/miko-cn__dsh-commandcode-quota.yml` | 仓库满 1 天、需 `dsh.bundle`、`dsh-plugin` topic；**不要手改生成的 README**；一次 PR 最多 3 条 |
-| **dshbase** | 仓库 `ylwl1997/dshbase` 的 `plugin-submission.yml` / `verification-evidence.yml` issue | 每天 04:17 UTC 按 topic 自动同步；验证证据走 evidence issue |
-| **DSH-Store**（dsh.store） | 仓库 `AI-Scarlett/DSH-Store` 的 `plugin-submission.yml` issue | 固定完整 commit；Catalog 每天 00:05/08:05/16:05 UTC 扫描；**改写历史会让 pin 失效** |
-| **dsh.so** | 无需投稿，自动抓 GitHub topic + npm | 出现同名插件时注意 slug 归属 |
-| **自建 Discover 索引** | `market/index.json`，用户加到 Plugins → Discover | 每次发版后重建 |
 
 ## 故障排查
 
@@ -119,6 +117,7 @@ $env:SHARP_PATH='<node_modules>/sharp'; node scripts/make-assets.mjs
 
 - [ ] `node --check index.js client.js`
 - [ ] `node test/test-client.mjs`
+- [ ] `node test/test-host-mock.mjs`
 - [ ] `node scripts/check-locales.mjs`
 - [ ] `npm run validate:index`（若动了索引）
 - [ ] CI 绿

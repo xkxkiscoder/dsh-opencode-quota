@@ -13,14 +13,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 const PLUGIN = {
-  title: { en: 'Command Code usage panel', zh: 'Command Code 用量面板' },
+  title: { en: 'OpenCode usage panel', zh: 'OpenCode 用量面板' },
   description: {
-    en: 'Plan credits, 5-hour and weekly windows, period request stats, plan tiers and an in-app API-key editor for Command Code — a Settings tab plus a draggable floating capsule. Requires your own Command Code account or API key.',
-    zh: '在 DSH 里查看 Command Code 的套餐额度、5 小时 / 每周滚动窗口、本期请求统计与套餐档位，含设置页签与可拖动的浮窗胶囊，并内置 API key 管理。需要自己的 Command Code 账号 / API key。',
+    en: 'OpenCode Go 5-hour / weekly / monthly usage, last-30-day usage and per-model spend in a Settings tab plus a draggable floating capsule, with an in-app API key editor. Requires an Owner/Admin or service-account key with Usage: Read and an active Go subscription.',
+    zh: '在 DSH 里查看 OpenCode Go 的五小时 / 每周 / 每月用量、近 30 天用量与按模型花费，含设置页签、可拖动的浮窗胶囊与内置 API key 管理。需要 Owner/Admin 或服务账号密钥，勾选 Usage: Read，并有有效的 Go 订阅。',
   },
   category: 'usage',
-  keywords: ['commandcode', 'usage', 'quota', 'credits', 'balance', 'settings', 'floating'],
-  author: 'miko-cn',
+  keywords: ['opencode', 'console', 'go', 'usage', 'quota', 'settings', 'floating'],
+  author: 'xkxkiscoder',
   icon: 'icon.webp',
 }
 
@@ -42,12 +42,12 @@ async function publishTime(name, version) {
 const index = {
   format: 1,
   title: {
-    en: 'Command Code tools for DeepSeek Harness',
-    zh: 'DeepSeek Harness 的 Command Code 工具',
+    en: 'OpenCode tools for DeepSeek Harness',
+    zh: 'DeepSeek Harness 的 OpenCode 工具',
   },
   description: {
-    en: 'Plugins by miko-cn for DeepSeek Harness. Add this file as an index source under Plugins → Discover.',
-    zh: 'miko-cn 开发的 DeepSeek Harness 插件。把本文件添加为 Plugins → Discover 里的索引源即可浏览与安装。',
+    en: 'Plugins by xkxkiscoder for DeepSeek Harness. Add this file as an index source under Plugins → Discover.',
+    zh: 'xkxkiscoder 开发的 DeepSeek Harness 插件。把本文件添加为 Plugins → Discover 里的索引源即可浏览与安装。',
   },
   metadata: {
     categories: { [PLUGIN.category]: CATEGORY },
