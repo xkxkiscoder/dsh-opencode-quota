@@ -37,6 +37,20 @@ window.__ModuleLoader__.load({
     const REPORT = '/dsh-opencode/api/report'
     const KEY = '/dsh-opencode/api/key'
     const CONSOLE = 'https://opencode.ai/console'
+    // Second data source: Command Code (same Host plugin, separate routes).
+    const SOURCES = {
+      opencode: { report: REPORT, key: KEY, console: CONSOLE },
+      commandcode: {
+        report: '/dsh-opencode/api/commandcode/report',
+        key: '/dsh-opencode/api/commandcode/key',
+        console: 'https://commandcode.ai/usage',
+      },
+    }
+    const SOURCE_IDS = ['opencode', 'commandcode']
+    const SOURCE_KEY = 'ocq.source'
+    const PLAN_KEY = 'ocq.cc.plan'
+    // Command Code mark (white glyph on black), inlined so no asset route is needed.
+    const CC_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAAACXBIWXMAACE4AAAhOAFFljFgAAAaSklEQVR42u2dZ7AURbTHMWdFMYGR5BdFxYhKssyKOWBATIiKocrCWJTZMmf9YJVlQgVFwDJgwpwToliAWRRFFLOiGOfVb97733e2d3Z27t2e3Vlub9WphXvvTJ8+/e/u06dP6NChQ4coUKAG0V8dghACBQAGCgAMFCgAMFAAYKBAAYCBAgADBQoADBQAGChQAGCgAMBAgQIAAwUABgoUABgoALA90SKLLNImCrJbyAHIIC+66KIxLbbYYq0mPQvlAaS0d9q2a+G9yYHeHABMGqSwwpQCPQmgAYAeBFoJaPx8pZVWitZff/1o4403jvr27RsNGjQoGjp0aHTKKadEo0aNii699NLohhtuiG655Zbo7rvvju6///7owQcfjB577LHoqaeeip555pno+eefj1588cXopZdeil5++eXo1Vdfjem1115roTfeeKNNZN+h99IGbdEmbcMDvMATvMHjXXfdFfMM7/SBvpx88slx3/bcc8+4r5tssknc9xVXXDFVRgWfsMUCYNLMRXBrrbVW1L9//2jYsGHR1VdfHT300EPRlClTok8//TT64Ycfor///jtqb59//vkn7jsyQBbIBNkce+yxsayQmQs67SQBgAmz1P5sjTXWiPbZZ5/o+uuvj1eS7777LtOAtBf6999/U2Xx33//xTJDdtddd10sy9VXX71F3prsBVgVGwtAK4Tlllsu2m+//eItaN68eWVCReisdEmDAen//I1LSX8vYrAaSS4/lte0viT9fRpAkSmyRcbI2h7i2h0A7VbQsWPH6LTTTos+/vjjltmrFU0Ct8LWz/R34fO/MkMmf/31V0V5Wdl+9NFH0ciRI2PZazwaBMT6A1Ad5Rudbvbs2SVCtALUrE/bdn/99dfos88+i956661o8uTJ8Sy/7bbbWhT4c845Jwb4SSedFOtHRxxxRHTooYdGBx54YLTvvvvGSv0ee+wR7bbbbtEuu+wS7bzzztGOO+4Y7bDDDjFtv/32NZHewzt5N23Q1u677x63DQ/wAk/wBo/wCs/wroMUfRo/fnzcR/o6a9asuO9p27EAaOVpJy+yP/roo1vGpAH6YX0BuPjii8ff3bp1iwUp4ElI+rdmrBUkAn/kkUdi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'
     const REPO = 'https://github.com/xkxkiscoder/dsh-opencode-quota'
     const STYLE_ID = 'ocq-style'
     // Own storage namespace: the Command Code plugin uses `dcq.*` keys, and
@@ -62,6 +76,9 @@ window.__ModuleLoader__.load({
     const RAIL_TAGS = { rolling: '5H', weekly: 'W', monthly: 'M' }
     function normalizeMode(value) {
       return value === 'rail' ? 'rail' : 'float'
+    }
+    function normalizeSource(value) {
+      return value === 'commandcode' ? 'commandcode' : 'opencode'
     }
     function normalizeRailWindows(value) {
       if (!Array.isArray(value)) return RAIL_DEFAULT.slice()
@@ -130,7 +147,7 @@ window.__ModuleLoader__.load({
       apiKeyReadonly: '来自只读来源',
       keyPromptTitle: '还没配置 OpenCode API key',
       keyPromptHint: '粘贴一个 OpenCode Console API key（oc_sk_…），保存后立即开始取数。需要 Owner/Admin 权限、Usage: Read 与有效的 Go 订阅。',
-      keyPromptWhere: '也可以到 设置 → OpenCode 里填写或更换。',
+      keyPromptWhere: '也可以到 设置 → 查询 里填写或更换。',
       widget: '浮窗',
       widgetShow: '显示桌面浮窗',
       widgetHint: '关闭后可通过此设置重新打开',
@@ -148,7 +165,7 @@ window.__ModuleLoader__.load({
       railHint: '悬停展开用量细条，点击打开完整用量面板',
       railAria: 'OpenCode 右侧用量胶囊',
       badgeNew: 'NEW',
-      miniTip: '迷你胶囊：在 设置 → 浮窗 中开启',
+      miniTip: '迷你胶囊：在 设置 → 界面 中开启',
       collapsed: '收起',
       expand: '展开',
       starTitle: '喜欢这个插件？',
@@ -170,6 +187,43 @@ window.__ModuleLoader__.load({
       noModels: '暂无模型用量',
       usageUnavailable: '用量明细不可读（需要 Usage: Read 与 Owner/Admin 权限）',
       permissions: '权限',
+      sourceOpenCode: 'OpenCode',
+      sourceCommandCode: 'Command Code',
+      switchSourceHint: '点击切换来源：OpenCode ↔ Command Code',
+      buttonCommandCode: 'Command Code 用量',
+      railAriaCommandCode: 'Command Code 右侧用量胶囊',
+      ccLoading: '正在读取 Command Code 用量…',
+      ccNoKey: '没有找到 Command Code API key。请在 设置 → 查询 里填写，或使用环境变量 / CLI 登录。',
+      ccKeyPromptTitle: '还没配置 Command Code API key',
+      ccKeyPromptHint: '粘贴一个 Command Code API key，保存后立即开始取数。',
+      ccKeyPromptWhere: '也可以到 设置 → 查询 里填写或更换。',
+      ccApiKeyPlaceholder: '粘贴 Command Code API key',
+      ccApiKeyHint: '密钥只保存在 DSH 的凭据库里，不写配置文件，也不发给浏览器。留空则沿用环境变量 / Command Code CLI 登录 / DSH 凭据里的 key。',
+      ccSrcCli: 'Command Code CLI 登录',
+      credit: '额度',
+      extraCredits: '额外额度',
+      plan: '套餐',
+      planTier: '套餐档位',
+      planAuto: '自动识别',
+      planOverride: '手动指定',
+      planCaps: '窗口上限',
+      ccNoWindows: '该套餐没有 5 小时 / 每周窗口',
+      ccPeriod: '本计费周期',
+      successRate: '成功率',
+      ccSummaryUnavailable: '用量明细不可读',
+      ccPlanHint: '自动识别失败时可手动指定套餐档位',
+      settingsTabsAria: '设置分页',
+      settingsTabUsage: '用量',
+      settingsTabUi: '界面',
+      settingsTabQuery: '查询',
+      querySources: '数据来源',
+      querySourceHint: '胶囊上点击 logo、面板底部点击圆点可切换当前来源；两种来源共用同一套界面设置。',
+      activeSource: '当前来源',
+      goQuery: '去配置',
+      usageEmptyHint: '还没有用量数据，先到「查询」里配置 API key。',
+      ccOnlyTwoWindows: 'Command Code 只有 5 小时与每周两个窗口，右侧胶囊会自动只显示这两项。',
+      switchToCommandCode: '切换到 Command Code',
+      switchToOpenCode: '切换到 OpenCode',
     }
     const en = {
       button: 'OpenCode usage',
@@ -226,7 +280,7 @@ window.__ModuleLoader__.load({
       apiKeyReadonly: 'read-only source',
       keyPromptTitle: 'No OpenCode API key yet',
       keyPromptHint: 'Paste an OpenCode Console API key (oc_sk_…) — saving starts the fetch right away. Needs an owner/admin key with Usage: Read and an active Go subscription.',
-      keyPromptWhere: 'You can also fill it in under Settings → OpenCode.',
+      keyPromptWhere: 'You can also fill it in under Settings → Query.',
       widget: 'Floating widget',
       widgetShow: 'Show the floating widget',
       widgetHint: 'Turn it back on from this setting',
@@ -244,7 +298,7 @@ window.__ModuleLoader__.load({
       railHint: 'Hover to expand the usage strip; click to open the full usage panel',
       railAria: 'OpenCode usage rail',
       badgeNew: 'NEW',
-      miniTip: 'Mini capsule: turn it on under Settings → floating widget',
+      miniTip: 'Mini capsule: turn it on under Settings → Interface',
       collapsed: 'Collapse',
       expand: 'Expand',
       starTitle: 'Enjoying this plugin?',
@@ -266,6 +320,43 @@ window.__ModuleLoader__.load({
       noModels: 'No model usage yet',
       usageUnavailable: 'Usage data unreadable (Usage: Read and owner/admin required)',
       permissions: 'Scopes',
+      sourceOpenCode: 'OpenCode',
+      sourceCommandCode: 'Command Code',
+      switchSourceHint: 'Click to switch source: OpenCode ↔ Command Code',
+      buttonCommandCode: 'Command Code usage',
+      railAriaCommandCode: 'Command Code usage rail',
+      ccLoading: 'Reading Command Code usage…',
+      ccNoKey: 'No Command Code API key found. Enter one under Settings → Query, or use the environment / CLI login.',
+      ccKeyPromptTitle: 'No Command Code API key yet',
+      ccKeyPromptHint: 'Paste a Command Code API key — saving starts the fetch right away.',
+      ccKeyPromptWhere: 'You can also fill it in under Settings → Query.',
+      ccApiKeyPlaceholder: 'Paste a Command Code API key',
+      ccApiKeyHint: 'The key is stored in the DSH credential store — never in configuration, never sent to the browser. Leave blank to keep using the environment / Command Code CLI / DSH credential key.',
+      ccSrcCli: 'Command Code CLI login',
+      credit: 'Credits',
+      extraCredits: 'Extra credits',
+      plan: 'Plan',
+      planTier: 'Plan tier',
+      planAuto: 'Auto-detect',
+      planOverride: 'Manual override',
+      planCaps: 'Window caps',
+      ccNoWindows: 'This plan has no 5-hour / weekly windows',
+      ccPeriod: 'Billing period',
+      successRate: 'Success rate',
+      ccSummaryUnavailable: 'Usage summary unreadable',
+      ccPlanHint: 'Pick a tier manually when auto-detection is wrong',
+      settingsTabsAria: 'Settings pages',
+      settingsTabUsage: 'Usage',
+      settingsTabUi: 'Interface',
+      settingsTabQuery: 'Query',
+      querySources: 'Data sources',
+      querySourceHint: 'Click the logo on the capsule or the dot at the bottom of the panel to switch the active source. Both sources share the same interface settings.',
+      activeSource: 'Active source',
+      goQuery: 'Configure',
+      usageEmptyHint: 'No usage data yet — configure an API key under Query first.',
+      ccOnlyTwoWindows: 'Command Code has only 5-hour and weekly windows; the rail shows just those two.',
+      switchToCommandCode: 'Switch to Command Code',
+      switchToOpenCode: 'Switch to OpenCode',
     }
     function fallbackT(key) {
       return zh[key] ?? en[key] ?? key
@@ -283,7 +374,9 @@ window.__ModuleLoader__.load({
       .ocq-bigline{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
       .ocq-big{font-size:26px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
       .ocq-big-unit{font-size:12px;color:var(--dsw-alias-label-secondary)}
-      .ocq-bar{height:8px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:visible;margin:8px 0 6px;position:relative}
+      /* 轨道（未用部分）用 label-primary 混合出中性灰，比之前几乎同色的 bg-layer-2 /
+         bg-base 更显眼——明暗两套主题自动适配。 */
+      .ocq-bar{height:8px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent);overflow:visible;margin:8px 0 6px;position:relative}
       .ocq-bar-elapsed{position:absolute;top:0;bottom:0;left:0;border-radius:999px 0 0 999px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);pointer-events:none}
       .ocq-bar-fill{position:relative;z-index:1;height:100%;border-radius:999px;transition:width .5s ease}
       .ocq-bar-time{position:absolute;z-index:2;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;
@@ -423,7 +516,7 @@ window.__ModuleLoader__.load({
       .ocq-float-bars{display:flex;flex-direction:column;gap:6px;min-width:132px}
       .ocq-float-row{display:flex;align-items:center;gap:7px;line-height:1;font-variant-numeric:tabular-nums}
       .ocq-float-tag{width:18px;flex:none;color:var(--dsw-alias-label-secondary);font-size:9.5px;font-weight:700;letter-spacing:.3px;text-align:left}
-      .ocq-float-track{position:relative;flex:1;height:7px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);overflow:visible;box-shadow:inset 0 1px 1px rgba(0,0,0,.2)}
+      .ocq-float-track{position:relative;flex:1;height:7px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent);overflow:visible;box-shadow:inset 0 1px 1px rgba(0,0,0,.2)}
       .ocq-float-time{position:absolute;z-index:2;top:-2px;bottom:-2px;width:2px;margin-left:-1px;border-radius:1px;
         background:var(--dsw-alias-state-business-primary);pointer-events:none}
       .ocq-float-time[data-ahead="1"]{background:var(--dsw-alias-state-error-primary)}
@@ -440,7 +533,7 @@ window.__ModuleLoader__.load({
       .ocq-float[data-mini="1"] .ocq-float-fill{border-radius:999px}
       /* The elapsed-time tick stays a thin line with its own 1.5px rounding. */
       .ocq-float[data-mini="1"] .ocq-float-time{top:-1px;bottom:-1px;width:3px;margin-left:-1.5px;border-radius:1.5px}
-      .ocq-float-track.ocq-skel{position:relative;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
+      .ocq-float-track.ocq-skel{position:relative;overflow:hidden;background:color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent)}
       .ocq-float-track.ocq-skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
         background:linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);animation:ocq-shimmer 1.2s ease-in-out infinite}
       @keyframes ocq-shimmer{to{transform:translateX(100%)}}
@@ -461,9 +554,11 @@ window.__ModuleLoader__.load({
          鼠标划入 / 键盘聚焦 / 展开面板时变成完整胶囊（data-open="1"），
          以“水滴融入”的方式从右边框舒展出来。 ---- */
       .ocq-rail{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:${Z_FLOAT};
+        /* 位移/宽度带一点回弹；圆角单独用不回弹的曲线——回弹曲线在收尾会过冲到
+           负值，被浏览器钳成 0，左侧上下圆角就会闪一下直角。 */
         transition:right .36s cubic-bezier(.34,1.56,.64,1), width .36s cubic-bezier(.34,1.56,.64,1),
           padding .36s cubic-bezier(.34,1.56,.64,1), gap .36s cubic-bezier(.34,1.56,.64,1),
-          border-radius .36s cubic-bezier(.34,1.56,.64,1), box-shadow .36s ease, background .36s ease, border-color .36s ease;
+          border-radius .3s ease-out, box-shadow .36s ease, background .36s ease, border-color .36s ease;
         box-sizing:border-box;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
         padding:10px 6px;border-radius:999px;cursor:pointer;
         background:color-mix(in srgb, var(--dsw-alias-bg-overlay) 82%, transparent);
@@ -496,12 +591,12 @@ window.__ModuleLoader__.load({
       .ocq-rail-item{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1;flex:none}
       .ocq-rail-tag{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
       .ocq-rail-pct{font-size:10px;font-weight:700;color:var(--dsw-alias-label-primary);white-space:nowrap}
-      .ocq-rail-track{position:relative;width:6px;height:34px;flex:none;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:visible}
+      .ocq-rail-track{position:relative;width:6px;height:34px;flex:none;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent);overflow:visible}
       .ocq-rail-fill{display:block;position:absolute;left:0;right:0;bottom:0;height:0;border-radius:999px;transition:height .5s ease}
       .ocq-rail-time{position:absolute;z-index:2;left:-3px;right:-3px;bottom:0;height:2px;border-radius:1px;
         background:var(--dsw-alias-state-business-primary);pointer-events:none}
       .ocq-rail-time[data-ahead="1"]{background:var(--dsw-alias-state-error-primary)}
-      .ocq-rail-track.ocq-skel{overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
+      .ocq-rail-track.ocq-skel{overflow:hidden;background:color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent)}
       .ocq-rail-track.ocq-skel::after{content:"";position:absolute;inset:0;transform:translateY(-100%);
         background:linear-gradient(180deg, transparent, color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent), transparent);
         animation:ocq-rail-shimmer-y 1.2s ease-in-out infinite}
@@ -528,7 +623,7 @@ window.__ModuleLoader__.load({
       }
 
       /* ---- popover: deeper glass shell ---- */
-      .ocq-pop{position:fixed;z-index:${Z_POP};width:320px;max-height:min(70vh,540px);overflow-y:auto;overflow-x:hidden;
+      .ocq-pop{position:fixed;z-index:${Z_POP};box-sizing:border-box;width:320px;max-height:min(70vh,540px);overflow-y:auto;overflow-x:hidden;
         display:flex;flex-direction:column;gap:9px;
         background:var(--dsw-alias-bg-overlay);
         background:
@@ -596,10 +691,47 @@ window.__ModuleLoader__.load({
       .ocq-pop .ocq-stat{padding:7px 4px}
       .ocq-pop .ocq-stat-num{font-size:14px}
       .ocq-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
+      .ocq-pop-foot-left{display:flex;align-items:center;gap:7px;min-width:0}
+      /* ---- source switch: logo button on the capsule, dot pair in the panel footer ---- */
+      .ocq-mark-btn,[data-source-switch]{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:7px}
+      .ocq-mark-btn:hover,[data-source-switch]:hover{filter:brightness(1.15)}
+      .ocq-mark-btn:focus-visible,[data-source-switch]:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+      .ocq-float-mark[data-source-switch]{display:grid;place-items:center;align-self:stretch}
+      .ocq-float-mark[data-source-switch] svg{position:static;transform:none}
+      .ocq-float-mark[data-source-switch] img{box-shadow:0 2px 6px rgba(0,0,0,.35)}
+      .ocq-rail-mark[data-source-switch]{display:grid;place-items:center}
+      .ocq-rail-open{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:999px}
+      .ocq-rail-open:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+      .ocq-rail[data-open="0"] .ocq-rail-open{gap:0}
+      .ocq-source-dots{display:inline-flex;align-items:center;gap:5px}
+      .ocq-source-dot{width:14px;height:14px;padding:0;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer}
+      .ocq-source-dot-core{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-secondary);opacity:.45;transition:opacity .2s,background .2s,transform .2s}
+      .ocq-source-dot[data-active="1"] .ocq-source-dot-core{background:var(--dsw-alias-brand-primary);opacity:1;transform:scale(1.15)}
+      .ocq-source-dot:hover .ocq-source-dot-core{opacity:.9}
+      .ocq-source-dot:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+      /* ---- settings tabs ---- */
+      .ocq-tabs{display:flex;gap:4px;padding:3px;border-radius:11px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);align-self:flex-start}
+      .ocq-tab{padding:6px 14px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+      .ocq-tab:hover{color:var(--dsw-alias-label-primary)}
+      .ocq-tab[aria-selected="true"]{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
+      .ocq-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
       @media (prefers-reduced-motion: reduce){.ocq-bar-fill{transition:none}.ocq-spin{animation:none}.ocq-pop[data-rail="0"],.ocq-pop[data-rail="1"],.ocq-pop[data-rail="0"] .ocq-pop-head,.ocq-pop[data-rail="1"] .ocq-pop-head,.ocq-backdrop{animation:none;filter:none}}
     `
 
     // ---------- shared store ----------
+    // Per-source data lives in `bySource`; the top-level report / keyStatus /
+    // loading / refreshing / error / lastFetch / keyMessage fields mirror the
+    // active source so every existing component keeps reading `store.report`.
+    const emptySourceState = () => ({
+      report: null,
+      keyStatus: null,
+      loading: false,
+      refreshing: false,
+      error: null,
+      lastFetch: 0,
+      keyMessage: '',
+    })
+    const SOURCE_FIELDS = ['report', 'keyStatus', 'loading', 'refreshing', 'error', 'lastFetch', 'keyMessage']
     const store = {
       report: null,
       keyStatus: null,
@@ -607,6 +739,10 @@ window.__ModuleLoader__.load({
       refreshing: false,
       error: null,
       lastFetch: 0,
+      source: 'opencode',
+      bySource: { opencode: emptySourceState(), commandcode: emptySourceState() },
+      planOverride: '',
+      settingsTab: 'usage',
       popoverOpen: false,
       widgetHidden: false,
       miniCapsule: false,
@@ -652,6 +788,48 @@ window.__ModuleLoader__.load({
     store.miniTipDismissed = readLocal(TIP_KEY) === true
     store.position = readLocal(POS_KEY)
     store.refreshMs = clampRefresh(readLocal(REFRESH_KEY) ?? REFRESH_DEFAULT)
+    store.source = normalizeSource(readLocal(SOURCE_KEY))
+    store.planOverride = typeof readLocal(PLAN_KEY) === 'string' ? readLocal(PLAN_KEY) : ''
+    Object.assign(store, pickSourceFields(store.bySource[store.source]))
+
+    function pickSourceFields(state) {
+      const out = {}
+      for (const field of SOURCE_FIELDS) out[field] = state[field]
+      return out
+    }
+
+    // Write into one source's state; only the active source is mirrored to the
+    // top-level fields, so a late response for the other source cannot clobber
+    // what the user is looking at.
+    function patchSource(source, patch) {
+      const target = source || store.source
+      const state = store.bySource[target]
+      Object.assign(state, patch)
+      if (target === store.source) store.set(pickSourceFields(state))
+      // A background source still has visible consumers (the Query tab shows
+      // both key cards and the Command Code plan card), so always re-render.
+      else store.emit()
+    }
+
+    function setSource(source) {
+      const next = normalizeSource(source)
+      if (next === store.source) return
+      writeLocal(SOURCE_KEY, next)
+      store.set({ source: next, ...pickSourceFields(store.bySource[next]) })
+      const state = store.bySource[next]
+      if (!state.report && !state.loading) loadReport(false, next)
+      if (!state.keyStatus) loadKeyStatus(next)
+    }
+
+    function switchSource() {
+      setSource(store.source === 'opencode' ? 'commandcode' : 'opencode')
+    }
+
+    function setPlanOverride(value) {
+      store.set({ planOverride: value })
+      writeLocal(PLAN_KEY, value)
+      loadReport(true, 'commandcode')
+    }
 
     // 设置页与胶囊共用的两个写入点：先更新 store（触发订阅组件重渲染），
     // 再持久化，保证界面即时响应、下次启动也能恢复。
@@ -690,66 +868,72 @@ window.__ModuleLoader__.load({
       return now
     }
 
-    async function loadReport(force) {
-      store.set(force ? { refreshing: true, error: null } : { loading: store.report ? false : true, error: null })
+    async function loadReport(force, source) {
+      const target = source || store.source
+      const state = store.bySource[target]
+      patchSource(target, force ? { refreshing: true, error: null } : { loading: state.report ? false : true, error: null })
       try {
         const params = new URLSearchParams()
         if (force) params.set('refresh', '1')
+        if (target === 'commandcode' && store.planOverride) params.set('plan', store.planOverride)
         const query = params.toString()
-        const response = await fetch(`${REPORT}${query ? `?${query}` : ''}`, {
+        const response = await fetch(`${SOURCES[target].report}${query ? `?${query}` : ''}`, {
           headers: { accept: 'application/json' },
           cache: 'no-store',
         })
         const body = await response.json().catch(() => null)
         if (!response.ok) throw new Error((body && body.error) || `HTTP ${response.status}`)
         if (!body || body.ok !== true) throw new Error(body && body.code === 'no-key' ? 'NO_KEY' : (body && body.error) || 'empty report')
-        store.set({ report: body, error: null, lastFetch: Date.now(), loading: false, refreshing: false })
+        patchSource(target, { report: body, error: null, lastFetch: Date.now(), loading: false, refreshing: false })
       } catch (error) {
-        store.set({ error: error && error.message ? error.message : String(error), loading: false, refreshing: false })
+        patchSource(target, { error: error && error.message ? error.message : String(error), loading: false, refreshing: false })
       }
     }
 
-    async function loadKeyStatus() {
+    async function loadKeyStatus(source) {
+      const target = source || store.source
       try {
-        const response = await fetch(KEY, { headers: { accept: 'application/json' }, cache: 'no-store' })
+        const response = await fetch(SOURCES[target].key, { headers: { accept: 'application/json' }, cache: 'no-store' })
         const body = await response.json().catch(() => null)
-        if (response.ok && body && body.ok) store.set({ keyStatus: body })
+        if (response.ok && body && body.ok) patchSource(target, { keyStatus: body })
       } catch {
         /* the report's no-key state already explains it */
       }
     }
 
-    async function saveKey(value) {
-      store.set({ keyMessage: '' })
+    async function saveKey(value, source) {
+      const target = source || store.source
+      patchSource(target, { keyMessage: '' })
       try {
-        const response = await fetch(KEY, {
+        const response = await fetch(SOURCES[target].key, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ apiKey: value }),
         })
         const body = await response.json().catch(() => null)
         if (!response.ok || !body?.ok) throw new Error((body && body.error) || `HTTP ${response.status}`)
-        store.set({ keyStatus: body, keyMessage: 'saved' })
-        await loadReport(true)
+        patchSource(target, { keyStatus: body, keyMessage: 'saved' })
+        await loadReport(true, target)
       } catch (error) {
-        store.set({ keyMessage: `error:${error && error.message ? error.message : String(error)}` })
+        patchSource(target, { keyMessage: `error:${error && error.message ? error.message : String(error)}` })
       }
     }
 
-    async function clearKey() {
-      store.set({ keyMessage: '' })
+    async function clearKey(source) {
+      const target = source || store.source
+      patchSource(target, { keyMessage: '' })
       try {
-        const response = await fetch(KEY, {
+        const response = await fetch(SOURCES[target].key, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ clear: true }),
         })
         const body = await response.json().catch(() => null)
         if (!response.ok || !body?.ok) throw new Error((body && body.error) || `HTTP ${response.status}`)
-        store.set({ keyStatus: body, keyMessage: 'cleared' })
-        await loadReport(true)
+        patchSource(target, { keyStatus: body, keyMessage: 'cleared' })
+        await loadReport(true, target)
       } catch (error) {
-        store.set({ keyMessage: `error:${error && error.message ? error.message : String(error)}` })
+        patchSource(target, { keyMessage: `error:${error && error.message ? error.message : String(error)}` })
       }
     }
 
@@ -757,8 +941,8 @@ window.__ModuleLoader__.load({
       const open = !store.popoverOpen
       store.set({ popoverOpen: open })
       if (open) {
-        loadReport(true)
-        if (!store.keyStatus) loadKeyStatus()
+        loadReport(true, store.source)
+        if (!store.keyStatus) loadKeyStatus(store.source)
       }
     }
     function closePopover() {
@@ -826,12 +1010,13 @@ window.__ModuleLoader__.load({
     // from a fixed window length is needed.
     function elapsedOf(data, now, fallbackMs) {
       if (!data || !data.resetAt) return null
+      // OpenCode sends ISO strings; Command Code sends epoch milliseconds.
+      const end = typeof data.resetAt === 'number' ? data.resetAt : Date.parse(data.resetAt)
       const start = data.periodStart
         ? Date.parse(data.periodStart)
         : fallbackMs > 0
-          ? Date.parse(data.resetAt) - fallbackMs
+          ? end - fallbackMs
           : NaN
-      const end = Date.parse(data.resetAt)
       if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
       return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))
     }
@@ -847,9 +1032,16 @@ window.__ModuleLoader__.load({
       return 'var(--dsw-alias-brand-primary)'
     }
 
-    /** Worst of the three Go usage windows. */
-    function severityFor(report) {
+    /** Worst of the active source's usage windows (Command Code also counts credits). */
+    function severityFor(report, source) {
       if (!report) return null
+      if (source === 'commandcode') {
+        const windows = report.windows || {}
+        const values = [report.credits && report.credits.percent, windows.fiveHour && windows.fiveHour.percent, windows.weekly && windows.weekly.percent]
+          .filter((value) => typeof value === 'number' && Number.isFinite(value))
+        if (!values.length) return null
+        return toneName(Math.max(...values))
+      }
       const go = report.goUsage && report.goUsage.windows
       const values = (go ? [go.rolling, go.weekly, go.monthly].filter(Boolean) : [])
         .map((window) => window.percent)
@@ -862,7 +1054,15 @@ window.__ModuleLoader__.load({
     }
 
     /** The three Go usage meters: rolling 5-hour, weekly and monthly. */
-    function windowGauges(report, tr) {
+    function windowGauges(report, tr, source) {
+      if (source === 'commandcode') {
+        const windows = report && report.windows
+        if (!windows || windows.limited !== true) return []
+        return [
+          { key: 'rolling', tag: '5H', label: tr('fiveHour'), data: windows.fiveHour, windowMs: 5 * 3600000, countdownMode: 'hms' },
+          { key: 'weekly', tag: 'W', label: tr('weekly'), data: windows.weekly, windowMs: 7 * 86400000, countdownMode: 'dhms' },
+        ].filter((gauge) => gauge.data)
+      }
       const go = report && report.goUsage && report.goUsage.available && report.goUsage.windows
       if (!go) return []
       return [
@@ -892,6 +1092,30 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Command Code mark: white glyph on black, from the original plugin (MIT). */
+    function CommandCodeIcon({ size }) {
+      const s = size || 15
+      return h('img', {
+        src: CC_LOGO,
+        width: s,
+        height: s,
+        alt: '',
+        'aria-hidden': 'true',
+        draggable: false,
+        style: {
+          display: 'block',
+          flex: 'none',
+          borderRadius: Math.max(3, Math.round(s * 0.24)),
+          objectFit: 'contain',
+        },
+      })
+    }
+
+    /** The mark of a data source, used by the capsule, the popover and Settings. */
+    function SourceIcon({ source, size }) {
+      return source === 'commandcode' ? h(CommandCodeIcon, { size }) : h(Icon, { size })
+    }
+
     /** Worst-of tone for a gauge, shared by fills and the big number. */
     function toneName(percent) {
       if (typeof percent !== 'number' || !Number.isFinite(percent)) return 'ok'
@@ -900,10 +1124,9 @@ window.__ModuleLoader__.load({
       return 'ok'
     }
 
-    /** Fill colour: warn is mixed into the track so it stays a muted amber. */    function fillColor(percent) {
-      if (toneName(percent) === 'warn') {
-        return 'color-mix(in srgb, var(--dsw-alias-state-warn-primary) 58%, var(--dsw-alias-bg-layer-2))'
-      }
+    /** Fill colour: brand-primary below 70%; warn / danger use the state tones at full strength.
+        (The track is lighter now, so the old warn-into-layer-2 mix lost too much contrast.) */
+    function fillColor(percent) {
       return toneVar(percent)
     }
 
@@ -1000,7 +1223,7 @@ window.__ModuleLoader__.load({
             // the label with a dash instead of dropping the whole line, which
             // reads as "this window has no data".
             data.resetAt ? `${tr('windowReset')} ${clock(data.resetAt)} · ` : `${tr('windowReset')} —`,
-            data.resetAt ? h(Countdown, { ms: Date.parse(data.resetAt), tr, mode: countdownMode, now }) : '',
+            data.resetAt ? h(Countdown, { ms: typeof data.resetAt === 'number' ? data.resetAt : Date.parse(data.resetAt), tr, mode: countdownMode, now }) : '',
           ),
           h(
             'span',
@@ -1023,11 +1246,12 @@ window.__ModuleLoader__.load({
       useStore()
       const [draft, setDraft] = React.useState('')
       const message = store.keyMessage
+      const cc = store.source === 'commandcode'
       return h(
         'div',
         { className: 'ocq-keyprompt' },
-        h('div', { className: 'ocq-keyprompt-title' }, tr('keyPromptTitle')),
-        h('div', { className: 'ocq-note' }, tr('keyPromptHint')),
+        h('div', { className: 'ocq-keyprompt-title' }, cc ? tr('ccKeyPromptTitle') : tr('keyPromptTitle')),
+        h('div', { className: 'ocq-note' }, cc ? tr('ccKeyPromptHint') : tr('keyPromptHint')),
         h(
           'div',
           { className: 'ocq-keyline' },
@@ -1036,7 +1260,7 @@ window.__ModuleLoader__.load({
             type: 'password',
             autoComplete: 'off',
             spellCheck: false,
-            placeholder: tr('apiKeyPlaceholder'),
+            placeholder: cc ? tr('ccApiKeyPlaceholder') : tr('apiKeyPlaceholder'),
             value: draft,
             onChange: (event) => setDraft(event.target.value),
             onKeyDown: (event) => {
@@ -1061,43 +1285,46 @@ window.__ModuleLoader__.load({
               message === 'saved' ? tr('apiKeySaved') : `${tr('error')}: ${message.slice(6)}`,
             )
           : null,
-        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('keyPromptWhere')),
+        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, cc ? tr('ccKeyPromptWhere') : tr('keyPromptWhere')),
       )
     }
 
-    function ErrorState({ tr, error, onRetry }) {
+    function ErrorState({ tr, error, onRetry, source }) {
       const noKey = error === 'NO_KEY'
       return h(
         'div',
         { className: 'ocq-state' },
-        noKey ? h('div', null, tr('noKey')) : h('div', { className: 'ocq-err' }, `${tr('error')}: ${error}`),
+        noKey ? h('div', null, source === 'commandcode' ? tr('ccNoKey') : tr('noKey')) : h('div', { className: 'ocq-err' }, `${tr('error')}: ${error}`),
         h('button', { className: 'ocq-btn', type: 'button', style: { marginTop: 10 }, onClick: onRetry }, tr('retry')),
       )
     }
 
-    function sourceLabel(source, tr) {
+    function sourceLabel(source, tr, cc) {
       if (!source) return ''
       const text = String(source).toLowerCase()
-      if (text.includes('auth.json') || text.includes('cli')) return tr('srcCli')
+      if (text.includes('auth.json') || text.includes('cli')) return cc ? tr('ccSrcCli') : tr('srcCli')
       if (text.includes('credential') || text.includes('file')) return tr('srcFile')
       if (text.includes('env')) return tr('srcEnv')
       if (text.includes('config')) return tr('srcConfig')
       return source
     }
 
-    function KeyCard({ tr }) {
+    function KeyCard({ tr, source: sourceProp }) {
       useStore()
       const [draft, setDraft] = React.useState('')
-      const status = store.keyStatus
-      const message = store.keyMessage
+      const source = sourceProp || store.source
+      const state = store.bySource[source] || store
+      const status = state.keyStatus
+      const message = state.keyMessage
       const configured = status ? status.configured : null
+      const cc = source === 'commandcode'
       return h(
         'div',
-        { className: 'ocq-card' },
+        { className: 'ocq-card', 'data-key-card': source },
         h(
           'div',
           { className: 'ocq-card-head' },
-          h('div', { className: 'ocq-card-title' }, tr('apiKey')),
+          h('div', { className: 'ocq-card-title' }, `${tr('apiKey')} · ${cc ? tr('sourceCommandCode') : tr('sourceOpenCode')}`),
           h(
             'span',
             { className: 'ocq-meta' },
@@ -1109,7 +1336,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'ocq-note' },
-          status && status.source ? `${tr('apiKeySource')}: ${sourceLabel(status.source, tr)}` : '',
+          status && status.source ? `${tr('apiKeySource')}: ${sourceLabel(status.source, tr, cc)}` : '',
           status && status.writable ? ` · ${tr('apiKeyWritable')}` : status && status.configured ? ` · ${tr('apiKeyReadonly')}` : '',
         ),
         h(
@@ -1120,12 +1347,12 @@ window.__ModuleLoader__.load({
             type: 'password',
             autoComplete: 'off',
             spellCheck: false,
-            placeholder: tr('apiKeyPlaceholder'),
+            placeholder: cc ? tr('ccApiKeyPlaceholder') : tr('apiKeyPlaceholder'),
             value: draft,
             onChange: (event) => setDraft(event.target.value),
             onKeyDown: (event) => {
               if (event.key === 'Enter' && draft.trim()) {
-                saveKey(draft.trim()).then(() => setDraft(''))
+                saveKey(draft.trim(), source).then(() => setDraft(''))
               }
             },
           }),
@@ -1135,15 +1362,15 @@ window.__ModuleLoader__.load({
               className: 'ocq-btn ocq-btn-primary',
               type: 'button',
               disabled: !draft.trim(),
-              onClick: () => saveKey(draft.trim()).then(() => setDraft('')),
+              onClick: () => saveKey(draft.trim(), source).then(() => setDraft('')),
             },
             tr('apiKeySave'),
           ),
           status && status.writable
-            ? h('button', { className: 'ocq-btn', type: 'button', onClick: () => clearKey() }, tr('apiKeyClear'))
+            ? h('button', { className: 'ocq-btn', type: 'button', onClick: () => clearKey(source) }, tr('apiKeyClear'))
             : null,
         ),
-        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('apiKeyHint')),
+        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, cc ? tr('ccApiKeyHint') : tr('apiKeyHint')),
         message
           ? h(
               'div',
@@ -1188,6 +1415,7 @@ window.__ModuleLoader__.load({
       useStore()
       const report = store.report
       if (!report) return null
+      if (store.source === 'commandcode') return h(CommandCodeCards, { tr, compact: small })
       const summary = report.summary
       const cards = []
       cards.push(
@@ -1273,6 +1501,170 @@ window.__ModuleLoader__.load({
       }
       return h(React.Fragment, null, cards)
     }
+
+    // ---------- Command Code cards (ported from miko-cn/dsh-commandcode-quota, MIT) ----------
+    function CommandCodeCards({ tr, compact: small }) {
+      useStore()
+      const report = store.report
+      if (!report) return null
+      const credit = report.credits || {}
+      const windows = report.windows || {}
+      const summary = report.summary
+      const now = Date.now()
+      const periodPercent = (() => {
+        if (!summary || !summary.periodStart || !summary.periodEnd) return null
+        const start = Date.parse(summary.periodStart)
+        const end = Date.parse(summary.periodEnd)
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
+        return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))
+      })()
+      const cards = []
+      cards.push(
+        h(
+          'div',
+          { className: 'ocq-card', key: 'credit' },
+          h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('credit'))),
+          h(
+            'div',
+            { className: 'ocq-bigline' },
+            h('span', { className: 'ocq-big', style: { color: toneVar(credit.percent) } }, credits(credit.remaining)),
+            credit.total ? h('span', { className: 'ocq-big-unit' }, `/ ${credits(credit.total)} ${tr('creditsUnit')}`) : null,
+          ),
+          h(Bar, {
+            percent: credit.percent,
+            timePercent: periodPercent,
+            timeTitle: periodPercent === null ? undefined : `${tr('timeProgress')} ${Math.round(periodPercent)}%`,
+          }),
+          h(
+            'div',
+            { className: 'ocq-meta' },
+            h('span', null, `${tr('usedOf')} ${credits(credit.used)} / ${credits(credit.total)} ${tr('creditsUnit')}`),
+            h('span', null, credit.percent !== null && credit.percent !== undefined ? `${credit.percent}%` : ''),
+          ),
+          summary && summary.periodEnd
+            ? h(
+                'div',
+                { className: 'ocq-meta', style: { marginTop: 4 } },
+                h(
+                  'span',
+                  null,
+                  summary.periodStart
+                    ? `${tr('periodRange')} ${shortDate(summary.periodStart)} – ${shortDate(summary.periodEnd)} · ${futureText(Date.parse(summary.periodEnd), tr)}`
+                    : `${tr('renew')} ${shortDate(summary.periodEnd)} · ${futureText(Date.parse(summary.periodEnd), tr)}`,
+                ),
+              )
+            : null,
+          credit.purchased || credit.free
+            ? h(
+                'div',
+                { className: 'ocq-meta', style: { marginTop: 4 } },
+                h('span', null, tr('extraCredits')),
+                h('span', null, `${credits(credit.purchased || 0)} + ${credits(credit.free || 0)} ${tr('creditsUnit')}`),
+              )
+            : null,
+        ),
+      )
+      cards.push(
+        h(
+          'div',
+          { className: 'ocq-card', key: 'windows' },
+          h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('windows'))),
+          windows.limited
+            ? h(
+                React.Fragment,
+                null,
+                h(Meter, { label: tr('fiveHour'), data: windows.fiveHour, tr, compactMode: small, countdownMode: 'hms', windowMs: 5 * 3600000 }),
+                h(Meter, { label: tr('weekly'), data: windows.weekly, tr, compactMode: small, countdownMode: 'dhms', windowMs: 7 * 86400000 }),
+              )
+            : h('div', { className: 'ocq-note' }, tr('ccNoWindows')),
+        ),
+      )
+      if (summary) {
+        cards.push(
+          h(
+            'div',
+            { className: 'ocq-card', key: 'period' },
+            h(
+              'div',
+              { className: 'ocq-card-head' },
+              h('div', { className: 'ocq-card-title' }, tr('ccPeriod')),
+              h('span', { className: 'ocq-meta' }, tr('autoRefresh')),
+            ),
+            h(
+              'div',
+              { className: 'ocq-grid', style: small ? undefined : { gridTemplateColumns: 'repeat(4, minmax(0,1fr))' } },
+              h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, compact(summary.count)), h('div', { className: 'ocq-stat-lbl' }, tr('requests'))),
+              h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, summary.successRate !== null && summary.successRate !== undefined ? `${summary.successRate}%` : '—'), h('div', { className: 'ocq-stat-lbl' }, tr('successRate'))),
+              h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, money(summary.cost)), h('div', { className: 'ocq-stat-lbl' }, tr('cost'))),
+              small
+                ? null
+                : h('div', { className: 'ocq-stat' }, h('div', { className: 'ocq-stat-num' }, compact(summary.tokens)), h('div', { className: 'ocq-stat-lbl' }, 'tokens')),
+            ),
+            h(
+              'div',
+              { className: 'ocq-row', style: { marginTop: 6 } },
+              h('span', { className: 'ocq-row-label' }, tr('tokens')),
+              h('span', { className: 'ocq-row-val' }, `${compact(summary.tokensIn)} / ${compact(summary.tokensOut)}`),
+            ),
+          ),
+        )
+      }
+      return h(React.Fragment, null, cards)
+    }
+
+    const PLAN_OPTIONS = [
+      ['', 'auto'],
+      ['individual-go', 'Go'],
+      ['individual-goat', 'GOAT'],
+      ['individual-pro', 'Pro'],
+      ['individual-pro-v1', 'Pro (v1)'],
+      ['individual-max', 'Max'],
+      ['individual-ultra', 'Ultra'],
+      ['teams-pro', 'Teams Pro'],
+      ['individual-provider', 'Provider'],
+    ]
+
+    function PlanCard({ tr }) {
+      useStore()
+      // The plan tier belongs to Command Code, even when OpenCode is the
+      // active source (the Query tab shows both sources at once).
+      const report = store.bySource.commandcode.report
+      const plan = report && report.plan
+      return h(
+        'div',
+        { className: 'ocq-card' },
+        h(
+          'div',
+          { className: 'ocq-card-head' },
+          h('div', { className: 'ocq-card-title' }, tr('plan')),
+          report && plan && plan.name ? h('span', { className: 'ocq-chip' }, plan.name) : null,
+        ),
+        h(
+          'div',
+          { className: 'ocq-row' },
+          h('span', { className: 'ocq-row-label' }, tr('planTier')),
+          h(
+            'select',
+            {
+              className: 'ocq-input',
+              style: { flex: '0 0 190px', padding: '5px 8px' },
+              value: store.planOverride,
+              onChange: (event) => setPlanOverride(event.target.value),
+            },
+            PLAN_OPTIONS.map(([value, label]) => h('option', { key: value || 'auto', value }, value === '' ? tr('planAuto') : label)),
+          ),
+        ),
+        plan && plan.credits
+          ? h(
+              'div',
+              { className: 'ocq-meta', style: { marginTop: 8 } },
+              h('span', null, `${tr('planCaps')} ${credits(plan.fiveHourCap)} / ${credits(plan.weeklyCap)} ${tr('creditsUnit')}`),
+              h('span', null, plan.source === 'override' ? tr('planOverride') : tr('planAuto')),
+            )
+          : h('div', { className: 'ocq-meta', style: { marginTop: 8 } }, tr('planAuto')),
+        h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('ccPlanHint')),
+      )
+    }
     // GitHub's octocat mark, inlined so the promo card needs no remote image.
     function GitHubMark({ size }) {
       const s = size || 16
@@ -1331,10 +1723,11 @@ window.__ModuleLoader__.load({
       const now = useNow(10000)
       useStore()
       React.useEffect(() => {
-        loadKeyStatus()
-        loadReport(true)
+        loadKeyStatus('opencode')
+        loadKeyStatus('commandcode')
+        loadReport(true, store.source)
         const timer = setInterval(() => {
-          if (document.visibilityState === 'visible') loadReport(false)
+          if (document.visibilityState === 'visible') loadReport(false, store.source)
         }, 60000)
         return () => clearInterval(timer)
       }, [])
@@ -1342,6 +1735,20 @@ window.__ModuleLoader__.load({
       const report = store.report
       const hidden = store.widgetHidden
       const refreshMinutes = Math.round(store.refreshMs / 60000)
+      const source = store.source
+      const cc = source === 'commandcode'
+      const tab = store.settingsTab || 'usage'
+      const setTab = (next) => {
+        store.set({ settingsTab: next })
+        // The Query tab shows the Command Code plan card even while OpenCode
+        // is the active source, so make sure its report has been fetched.
+        if (next === 'query' && !store.bySource.commandcode.report && !store.bySource.commandcode.loading) loadReport(false, 'commandcode')
+      }
+      const tabs = [
+        ['usage', tr('settingsTabUsage')],
+        ['ui', tr('settingsTabUi')],
+        ['query', tr('settingsTabQuery')],
+      ]
 
       // The floating-widget card sits right under the account card: the mini
       // capsule is a new, easy-to-miss option, so it goes above the numbers
@@ -1512,55 +1919,120 @@ window.__ModuleLoader__.load({
         ),
       )
 
-      return h(
+      const tabBar = h(
         'div',
-        { className: 'ocq-page' },
-        h(StarCard, { tr }),
-        h(
-          'div',
-          { className: 'ocq-card' },
+        { className: 'ocq-tabs', role: 'tablist', 'aria-label': tr('settingsTabsAria') },
+        ...tabs.map(([id, label]) =>
           h(
-            'div',
-            { className: 'ocq-card-head', style: { marginBottom: 4 } },
-            h(
-              'div',
-              { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-              h('span', { style: { display: 'grid', placeItems: 'center', width: 30, height: 30 } }, h(Icon, { size: 24 })),
-              h(
-                'div',
-                null,
-                h('div', { style: { fontWeight: 700, fontSize: 14 } }, tr('title')),
-                h('div', { className: 'ocq-meta', style: { justifyContent: 'flex-start', gap: 6 } },
-                  report && report.account ? (report.account.userName ? report.account.userName : '') : '',
-                  report && report.credential && report.credential.keyPrefix ? h('span', { className: 'ocq-chip' }, report.credential.keyPrefix) : null,
-                ),
-              ),
-            ),
-            h(LastUpdated, { tr, now, refreshing: store.refreshing, onRefresh: () => loadReport(true) }),
+            'button',
+            {
+              key: id,
+              type: 'button',
+              role: 'tab',
+              className: 'ocq-tab',
+              'data-settings-tab': id,
+              'aria-selected': tab === id ? 'true' : 'false',
+              onClick: () => setTab(id),
+            },
+            label,
           ),
         ),
-        widgetCard,
+      )
+
+      const headerCard = h(
+        'div',
+        { className: 'ocq-card' },
+        h(
+          'div',
+          { className: 'ocq-card-head', style: { marginBottom: 4 } },
+          h(
+            'div',
+            { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+            h('span', { style: { display: 'grid', placeItems: 'center', width: 30, height: 30 } }, h(SourceIcon, { source, size: cc ? 24 : 24 })),
+            h(
+              'div',
+              null,
+              h('div', { style: { fontWeight: 700, fontSize: 14 } }, cc ? tr('sourceCommandCode') : tr('title')),
+              h('div', { className: 'ocq-meta', style: { justifyContent: 'flex-start', gap: 6 } },
+                report && report.account ? (report.account.userName ? report.account.userName : '') : '',
+                report && report.credential && report.credential.keyPrefix ? h('span', { className: 'ocq-chip' }, report.credential.keyPrefix) : null,
+                report && report.plan && report.plan.name ? h('span', { className: 'ocq-chip' }, report.plan.name) : null,
+              ),
+            ),
+          ),
+          h(LastUpdated, { tr, now, refreshing: store.refreshing, onRefresh: () => loadReport(true, source) }),
+        ),
+      )
+
+      const usageTab = h(
+        React.Fragment,
+        null,
+        headerCard,
         !report && store.loading
-          ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), tr('loading'))
+          ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), cc ? tr('ccLoading') : tr('loading'))
           : !report && store.error
-            ? h('div', { className: 'ocq-card' }, h(ErrorState, { tr, error: store.error, onRetry: () => loadReport(true) }))
+            ? h('div', { className: 'ocq-card' }, h(ErrorState, { tr, error: store.error, source, onRetry: () => loadReport(true, source) }))
             : null,
         report
           ? h(
               React.Fragment,
               null,
               h(ReportCards, { tr }),
-              h(WorkspaceCard, { tr }),
-              h(KeyCard, { tr }),
+              cc ? h(PlanCard, { tr }) : h(WorkspaceCard, { tr }),
               store.error ? h('div', { className: 'ocq-card' }, h('div', { className: 'ocq-note ocq-err' }, `${tr('error')}: ${store.error}`)) : null,
               h(
                 'div',
                 { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 } },
                 h('span', { className: 'ocq-meta' }, report.fetchedAt ? `${tr('updated')} ${relative(Date.parse(report.fetchedAt), tr, now)}` : ''),
-                h('a', { className: 'ocq-link', href: CONSOLE, target: '_blank', rel: 'noreferrer' }, tr('studio')),
+                h('a', { className: 'ocq-link', href: SOURCES[source].console, target: '_blank', rel: 'noreferrer' }, tr('studio')),
               ),
             )
-          : h('div', { className: 'ocq-card' }, h(KeyCard, { tr })),
+          : null,
+        h(StarCard, { tr }),
+      )
+
+      const uiTab = h(React.Fragment, null, widgetCard)
+
+      const sourcePicker = h(
+        'div',
+        { className: 'ocq-card' },
+        h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('querySources'))),
+        h(
+          'div',
+          { className: 'ocq-seg', role: 'radiogroup', 'aria-label': tr('querySources') },
+          ...SOURCE_IDS.map((id) =>
+            h(
+              'button',
+              {
+                key: id,
+                type: 'button',
+                className: 'ocq-seg-btn',
+                role: 'radio',
+                'data-source-pick': id,
+                'aria-checked': source === id ? 'true' : 'false',
+                onClick: () => setSource(id),
+              },
+              id === 'commandcode' ? tr('sourceCommandCode') : tr('sourceOpenCode'),
+            ),
+          ),
+        ),
+        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('querySourceHint')),
+      )
+
+      const queryTab = h(
+        React.Fragment,
+        null,
+        sourcePicker,
+        h(KeyCard, { tr, source: 'opencode' }),
+        h(KeyCard, { tr, source: 'commandcode' }),
+        h(PlanCard, { tr }),
+      )
+
+      return h(
+        'div',
+        { className: 'ocq-page' },
+        tabBar,
+        tab === 'ui' ? uiTab : tab === 'query' ? queryTab : usageTab,
       )
     }
 
@@ -1601,13 +2073,13 @@ window.__ModuleLoader__.load({
         // First paint must not wait for the beat: load immediately, and refresh
         // when the page comes back to the foreground. The interval itself is
         // user-configurable in Settings (default 5 minutes).
-        if (!store.report && !store.loading) loadReport(false)
+        if (!store.report && !store.loading) loadReport(false, store.source)
         const onVisible = () => {
-          if (document.visibilityState === 'visible') loadReport(false)
+          if (document.visibilityState === 'visible') loadReport(false, store.source)
         }
         document.addEventListener('visibilitychange', onVisible)
         const timer = setInterval(() => {
-          if (document.visibilityState === 'visible') loadReport(false)
+          if (document.visibilityState === 'visible') loadReport(false, store.source)
         }, store.refreshMs)
         return () => {
           clearInterval(timer)
@@ -1715,14 +2187,19 @@ window.__ModuleLoader__.load({
       if (!railMode && !position) return null
 
       const report = store.report
-      const severity = severityFor(report)
-      const gauges = windowGauges(report, tr).map((gauge) => ({
+      const source = store.source
+      const cc = source === 'commandcode'
+      const severity = severityFor(report, source)
+      const gauges = windowGauges(report, tr, source).map((gauge) => ({
         ...gauge,
         time: elapsedOf(gauge.data, now, gauge.windowMs),
       }))
       // 右侧胶囊按用户勾选顺序渲染；没有数据的窗口保留占位项，
       // 颜色只由当前可见窗口决定（隐藏窗口再高也不影响）。
-      const railGauges = RAIL_KEYS.filter((key) => store.railWindows.includes(key)).map((key) => {
+      // Command Code 只有 5 小时与每周两个窗口，没有每月；至少保留一项。
+      let railKeys = (cc ? ['rolling', 'weekly'] : RAIL_KEYS).filter((key) => store.railWindows.includes(key))
+      if (!railKeys.length) railKeys = cc ? ['rolling', 'weekly'] : RAIL_KEYS.slice()
+      const railGauges = railKeys.map((key) => {
         return gauges.find((gauge) => gauge.key === key) || { key, tag: RAIL_TAGS[key], data: null, time: null }
       })
       const railSeverity = (() => {
@@ -1801,14 +2278,14 @@ window.__ModuleLoader__.load({
           h('span', { className: 'ocq-float-track ocq-skel' }),
           h('span', { className: 'ocq-float-pct' }, '—'),
         ),
-        h(
+        cc ? null : h(
           'span',
           { className: 'ocq-float-row', key: 'placeholder-monthly' },
           h('span', { className: 'ocq-float-tag' }, 'M'),
           h('span', { className: 'ocq-float-track ocq-skel' }),
           h('span', { className: 'ocq-float-pct' }, '—'),
         ),
-      ]
+      ].filter(Boolean)
       if (!miniRows.length) {
         miniRows.push(
           store.error
@@ -1854,9 +2331,7 @@ window.__ModuleLoader__.load({
               {
                 ref: capsule,
                 className: 'ocq-rail',
-                role: 'button',
-                tabIndex: 0,
-                'aria-label': tr('railAria'),
+                'aria-label': cc ? tr('railAriaCommandCode') : tr('railAria'),
                 'aria-expanded': railOpenState ? 'true' : 'false',
                 title: tr('railHint'),
                 'data-severity': railSeverity,
@@ -1867,19 +2342,40 @@ window.__ModuleLoader__.load({
                 onMouseLeave: onRailLeave,
                 onFocus: onRailFocus,
                 onBlur: onRailBlur,
-                onKeyDown: (event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    togglePopover()
-                  }
-                },
               },
-              h('span', { className: 'ocq-rail-mark' }, h(Icon, { size: 18 })),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ocq-rail-mark',
+                  'data-source-switch': '1',
+                  title: tr('switchSourceHint'),
+                  'aria-label': tr('switchSourceHint'),
+                  onClick: (event) => {
+                    event.stopPropagation()
+                    switchSource()
+                  },
+                  onKeyDown: (event) => event.stopPropagation(),
+                },
+                h(SourceIcon, { source, size: 18 }),
+              ),
               h('span', { className: 'ocq-rail-sep', 'aria-hidden': 'true' }),
               h(
-                'span',
-                { className: 'ocq-rail-bars' },
-                ...railGauges.map((gauge) => {
+                'button',
+                {
+                  type: 'button',
+                  className: 'ocq-rail-open',
+                  'aria-label': cc ? tr('buttonCommandCode') : tr('railAria'),
+                  'aria-expanded': railOpenState ? 'true' : 'false',
+                  onClick: (event) => {
+                    event.stopPropagation()
+                    togglePopover()
+                  },
+                },
+                h(
+                  'span',
+                  { className: 'ocq-rail-bars' },
+                  ...railGauges.map((gauge) => {
                   const hasData = !!gauge.data
                   const percent = hasData ? gauge.data.percent || 0 : null
                   // 进度条始终竖直：轨道是一根细长竖柱，填充从底部按已用比例向上长，
@@ -1909,7 +2405,8 @@ window.__ModuleLoader__.load({
                     ),
                     h('span', { className: 'ocq-rail-tag' }, gauge.tag),
                   )
-                }),
+                  }),
+                ),
               ),
             )
           : h(
@@ -1920,7 +2417,7 @@ window.__ModuleLoader__.load({
             style: { left: position.left, top: position.top },
             role: 'button',
             tabIndex: 0,
-            'aria-label': tr('button'),
+            'aria-label': cc ? tr('buttonCommandCode') : tr('button'),
             title: tr('drag'),
             'data-dragging': dragging ? '1' : '0',
             'data-severity': severity,
@@ -1935,7 +2432,24 @@ window.__ModuleLoader__.load({
               }
             },
           },
-          h('span', { className: 'ocq-float-mark' }, h(Icon, { size: mini ? 20 : 26 })),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'ocq-float-mark',
+              'data-source-switch': '1',
+              title: tr('switchSourceHint'),
+              'aria-label': tr('switchSourceHint'),
+              onPointerDown: (event) => event.stopPropagation(),
+              onPointerUp: (event) => event.stopPropagation(),
+              onClick: (event) => {
+                event.stopPropagation()
+                switchSource()
+              },
+              onKeyDown: (event) => event.stopPropagation(),
+            },
+            h(SourceIcon, { source, size: mini ? 20 : 26 }),
+          ),
           h(
             'span',
             { className: 'ocq-float-bars' },
@@ -1965,28 +2479,28 @@ window.__ModuleLoader__.load({
                     ? { left: popPos.left, top: '50%', transform: 'translateY(-50%)' }
                     : { left: popPos.left, bottom: popPos.bottom },
                   role: 'dialog',
-                  'aria-label': tr('title'),
+                  'aria-label': cc ? tr('sourceCommandCode') : tr('title'),
                 },
                 h(
                   'div',
                   { className: 'ocq-pop-head' },
-                  h('span', { style: { display: 'grid', placeItems: 'center', width: 30, height: 30 } }, h(Icon, { size: 28 })),
+                  h('span', { style: { display: 'grid', placeItems: 'center', width: 30, height: 30 } }, h(SourceIcon, { source, size: 28 })),
                   h(
                     'div',
                     { style: { minWidth: 0 } },
-                    h('div', { className: 'ocq-pop-title' }, tr('title')),
+                    h('div', { className: 'ocq-pop-title' }, cc ? tr('sourceCommandCode') : tr('title')),
                     h('div', { className: 'ocq-pop-sub' }, report && report.account ? (report.account.userName ? `@${report.account.userName}` : '') : ''),
                   ),
                   h('span', { className: 'ocq-pop-spacer' }),
-                  h('button', { className: 'ocq-icon-btn', type: 'button', title: tr('refresh'), 'aria-label': tr('refresh'), onClick: () => loadReport(true) }, '⟳'),
+                  h('button', { className: 'ocq-icon-btn', type: 'button', title: tr('refresh'), 'aria-label': tr('refresh'), onClick: () => loadReport(true, source) }, '⟳'),
                   h('button', { className: 'ocq-icon-btn', type: 'button', title: tr('close'), 'aria-label': tr('close'), onClick: closePopover }, '✕'),
                 ),
                 !report && store.loading
-                  ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), tr('loading'))
+                  ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), cc ? tr('ccLoading') : tr('loading'))
                   : !report && store.error === 'NO_KEY'
                     ? h(KeyPrompt, { tr })
                     : !report && store.error
-                      ? h(ErrorState, { tr, error: store.error, onRetry: () => loadReport(true) })
+                      ? h(ErrorState, { tr, error: store.error, source, onRetry: () => loadReport(true, source) })
                       : h(ReportCards, { tr, compact: true }),
                 // One-line pointer to the mini capsule. It retires itself once
                 // mini mode is on, and the user can dismiss it for good.
@@ -2017,8 +2531,33 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'ocq-pop-foot' },
-                  h('span', null, store.refreshing ? tr('refreshing') : store.lastFetch ? `${tr('updated')} ${relative(store.lastFetch, tr, now)}` : ''),
-                  h('a', { className: 'ocq-link', href: CONSOLE, target: '_blank', rel: 'noreferrer' }, tr('studio')),
+                  h(
+                    'span',
+                    { className: 'ocq-pop-foot-left' },
+                    h(
+                      'span',
+                      { className: 'ocq-source-dots', role: 'group', 'aria-label': tr('switchSourceHint') },
+                      ...SOURCE_IDS.map((id) =>
+                        h(
+                          'button',
+                          {
+                            key: id,
+                            type: 'button',
+                            className: 'ocq-source-dot',
+                            'data-source-dot': id,
+                            'data-active': source === id ? '1' : '0',
+                            'aria-pressed': source === id ? 'true' : 'false',
+                            'aria-label': id === 'commandcode' ? tr('switchToCommandCode') : tr('switchToOpenCode'),
+                            title: id === 'commandcode' ? tr('switchToCommandCode') : tr('switchToOpenCode'),
+                            onClick: () => setSource(id),
+                          },
+                          h('span', { className: 'ocq-source-dot-core' }),
+                        ),
+                      ),
+                    ),
+                    h('span', null, store.refreshing ? tr('refreshing') : store.lastFetch ? `${tr('updated')} ${relative(store.lastFetch, tr, now)}` : ''),
+                  ),
+                  h('a', { className: 'ocq-link', href: SOURCES[source].console, target: '_blank', rel: 'noreferrer' }, tr('studio')),
                 ),
               ),
             )

@@ -11,3 +11,10 @@
         cacheMs: 45000
         timeoutMs: 15000
         usageRange: '90d'
+        # Command Code (second data source, same plugin)
+        commandCodeApiKey: ''
+        commandCodeApiKeyEnv: COMMAND_CODE_API_KEY
+        commandCodeApiBase: https://api.commandcode.ai
+        commandCodePlanOverride: ''
+        commandCodeCacheMs: 45000
+        commandCodeTimeoutMs: 12000

@@ -117,13 +117,53 @@ const sampleKey = {
   configKey: false,
 }
 
+// ---- Command Code demo data (second data source) ----
+const sampleCcReport = {
+  ok: true,
+  fetchedAt: new Date(now).toISOString(),
+  keySource: 'plugin config',
+  account: { name: 'Demo CC', userName: 'cc@example.com', email: 'cc@example.com' },
+  org: { id: 'org_cc', name: 'Demo CC Org' },
+  plan: { id: 'individual-go', name: 'Go', credits: 10, fiveHourCap: 3, weeklyCap: 6, source: 'detected', known: true },
+  credits: { remaining: 7, used: 3, purchased: 0, free: 0, total: 10, percent: 30, belowThreshold: false },
+  windows: {
+    limited: true,
+    fiveHour: { used: 1.5, cap: 3, exceeded: false, resetAt: now + 2 * 3600000, percent: 50 },
+    weekly: { used: 2, cap: 6, exceeded: false, resetAt: now + 3 * 86400000, percent: 33.3 },
+  },
+  summary: {
+    count: 42, successRate: 97.5, cost: 1.25, credits: 3, tokensIn: 100000, tokensOut: 5000, tokens: 105000,
+    avgCost: 0.03, periodStart: new Date(now - 10 * 86400000).toISOString(), periodEnd: new Date(now + 20 * 86400000).toISOString(),
+    periodBasis: 'billing', failed: 1,
+  },
+  subscription: { status: 'active', cancelAtPeriodEnd: false },
+  failures: [],
+}
+const sampleCcKey = {
+  ok: true,
+  configured: true,
+  source: 'plugin config',
+  writable: true,
+  candidates: [],
+  cliAuthFile: null,
+  envAvailable: [],
+  storedName: 'COMMAND_CODE_API_KEY',
+  configKey: true,
+}
+
 let fetchCalls = 0
 let reportMode = 'no-key'
+let ccMode = 'report'
 const requests = []
 globalThis.fetch = async (url, options) => {
   fetchCalls += 1
   requests.push({ url: String(url), method: (options && options.method) || 'GET' })
   const target = String(url)
+  if (target.includes('/api/commandcode/key')) return { ok: true, status: 200, json: async () => sampleCcKey }
+  if (target.includes('/api/commandcode/report')) {
+    if (ccMode === 'no-key') return { ok: true, status: 200, json: async () => ({ ok: false, code: 'no-key', error: 'no key' }) }
+    return { ok: true, status: 200, json: async () => sampleCcReport }
+  }
   if (target.includes('/api/key')) return { ok: true, status: 200, json: async () => sampleKey }
   if (reportMode === 'no-key') return { ok: true, status: 200, json: async () => ({ ok: false, code: 'no-key', error: 'no key' }) }
   return { ok: true, status: 200, json: async () => sampleReport }
@@ -251,7 +291,7 @@ await new Promise((resolve) => setTimeout(resolve, 30))
 firstRunTree = paint(floating)
 const firstRunText = collectText(firstRunTree)
 if (!firstRunText.includes('还没配置 OpenCode API key')) throw new Error('no-key popover did not explain the missing key')
-if (!firstRunText.includes('设置 → OpenCode')) throw new Error('no-key popover does not point at Settings')
+if (!firstRunText.includes('设置 → 查询')) throw new Error('no-key popover does not point at Settings')
 const firstRunInput = findNodes(firstRunTree, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-input')[0]
 if (!firstRunInput) throw new Error('no-key popover has no key field')
 
@@ -282,9 +322,18 @@ await new Promise((resolve) => setTimeout(resolve, 60))
 const settingsTree = paint(settings)
 const settingsText = collectText(settingsTree)
 console.log('settings text:', settingsText)
-for (const expected of ['Demo Workspace', '2.3K', '18', '$1.81', '231.5M', '用量窗口', '5 小时', '每周', 'API key', '浮窗', '在 GitHub 上 Star', '自动刷新间隔', '模型花费 Top 5', '权限']) {
+for (const expected of ['Demo Workspace', '2.3K', '18', '$1.81', '231.5M', '用量窗口', '5 小时', '每周', '在 GitHub 上 Star', '模型花费 Top 5', '权限']) {
   if (!settingsText.includes(expected)) throw new Error(`settings page is missing ${expected}`)
 }
+// Settings are split into three pages: Usage / Interface / Query.
+const settingsTabButton = (tree, id) =>
+  findNodes(tree, (node) => node.tag === 'button' && node.props && node.props['data-settings-tab'] === id)[0]
+for (const id of ['usage', 'ui', 'query']) {
+  if (!settingsTabButton(settingsTree, id)) throw new Error(`settings page is missing the ${id} tab`)
+}
+if (settingsTabButton(settingsTree, 'usage').props['aria-selected'] !== 'true') throw new Error('usage tab should be selected by default')
+if (settingsText.includes('自动刷新间隔')) throw new Error('interface settings should not render on the usage tab')
+if (settingsText.includes('API key')) throw new Error('query settings should not render on the usage tab')
 // The same bar carries usage and cycle time: an elapsed band plus a tick at
 // the elapsed fraction, on the budget bar and both period bars.
 const timeTicks = findNodes(settingsTree, (node) => node.props && node.props.className === 'ocq-bar-time')
@@ -353,18 +402,20 @@ if (starButton.props.href !== 'https://github.com/xkxkiscoder/dsh-opencode-quota
 
 // Widget card: a DSH-shaped switch for visibility and a slider for the
 // capsule's background refresh interval in whole minutes (1..10).
-const settingsTextFlat = collectText(settingsTree)
+// Interface settings live on their own tab now.
+settingsTabButton(paint(settings), 'ui').props.onClick()
+const uiSettingsTree = paint(settings)
+if (settingsTabButton(uiSettingsTree, 'ui').props['aria-selected'] !== 'true') throw new Error('clicking the Interface tab did not select it')
+const settingsTextFlat = collectText(uiSettingsTree)
 const miniAt = settingsTextFlat.indexOf('紧凑胶囊')
-const creditAt = settingsTextFlat.indexOf('用量窗口')
 if (miniAt === -1) throw new Error('mini capsule row not rendered')
-if (creditAt === -1) throw new Error('usage windows section not rendered')
-if (!(miniAt < creditAt)) throw new Error(`floating-widget card should precede the windows card (mini at ${miniAt}, windows at ${creditAt})`)
+if (settingsTextFlat.includes('用量窗口')) throw new Error('usage windows should not render on the Interface tab')
 if (!settingsTextFlat.includes('NEW')) throw new Error('the floating-widget card is missing its NEW badge')
 if (!settingsTextFlat.includes('5 小时 / 每周 / 每月三条进度条')) throw new Error('mini capsule hint should stay visible even while mini mode is off')
-const widgetToggle = findNodes(settingsTree, (node) => node.tag === 'button' && node.props && node.props.className === 'ocq-toggle')[0]
+const widgetToggle = findNodes(uiSettingsTree, (node) => node.tag === 'button' && node.props && node.props.className === 'ocq-toggle')[0]
 if (!widgetToggle) throw new Error('floating-widget toggle not found')
 if (widgetToggle.props['aria-checked'] !== 'true') throw new Error('floating-widget toggle should start on')
-const refreshRange = findNodes(settingsTree, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-range')[0]
+const refreshRange = findNodes(uiSettingsTree, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-range')[0]
 if (!refreshRange) throw new Error('refresh-interval slider not found')
 if (String(refreshRange.props.value) !== '5') throw new Error(`refresh slider starts at ${refreshRange.props.value}, expected 5`)
 if (String(refreshRange.props.min) !== '1' || String(refreshRange.props.max) !== '10') throw new Error(`refresh slider range is ${refreshRange.props.min}..${refreshRange.props.max}, expected 1..10`)
@@ -687,6 +738,25 @@ for (const needle of [
 if (!motionCss.includes('.ocq-pop[data-rail="1"]::after') && !motionCss.includes('.ocq-pop[data-rail="1"]')) {
   throw new Error('popover has no rail-specific enter animation')
 }
+// 回弹曲线不能用于 border-radius：它收尾时会过冲到负值，浏览器钳成 0，左角会闪成直角。
+// 位移/宽度继续带一点回弹，圆角单独走不回弹的 ease-out。
+if (!motionCss.includes('border-radius .3s ease-out')) throw new Error('rail border-radius should use a non-overshooting transition')
+if (/border-radius[^,;}]*cubic-bezier/.test(motionCss)) throw new Error('border-radius still uses an overshooting bezier curve')
+if (!motionCss.includes('width .36s cubic-bezier(.34,1.56,.64,1)')) throw new Error('rail width should keep its bouncy transition')
+
+// 用量条轨道要比胶囊底色更显眼：不能再用几乎同色的 bg-layer-2 / bg-base 混合。
+const trackRule = (selector) => {
+  const at = motionCss.indexOf(selector + '{')
+  if (at === -1) throw new Error(`missing style rule ${selector}`)
+  return motionCss.slice(at, motionCss.indexOf('}', at))
+}
+for (const selector of ['.ocq-rail-track', '.ocq-float-track', '.ocq-bar', '.ocq-float-track.ocq-skel', '.ocq-rail-track.ocq-skel']) {
+  const block = trackRule(selector)
+  if (!/background:color-mix\(in srgb, var\(--dsw-alias-label-primary\) 30%, transparent\)/.test(block)) {
+    throw new Error(`${selector} track should use the higher-contrast label-primary mix`)
+  }
+  if (/background:var\(--dsw-alias-bg-layer-2\)/.test(block)) throw new Error(`${selector} track still uses the low-contrast bg-layer-2`)
+}
 // 用户要求取消展开时向四周扩散的边框轮廓线：样式里不能再有波纹/轮廓扩散动画。
 for (const banned of ['ocq-rail-ripple', 'ocq-pop-ring', '@keyframes ocq-pop-ring', 'outline-offset:14px']) {
   if (motionCss.includes(banned)) throw new Error(`expanding outline wave should be gone, found ${banned}`)
@@ -901,6 +971,178 @@ storage.set('ocq.capsule.hidden', 'false')
 const railCss = created[0].textContent || ''
 for (const needle of ['.ocq-rail{', 'right:10px', '[data-severity="warn"]', '[data-severity="danger"]']) {
   if (!railCss.includes(needle)) throw new Error(`rail styles are missing ${needle}`)
+}
+
+// ---- 11) second data source: Command Code ----
+// The capsule logo is a button that switches source without opening the panel.
+storage.set('ocq.capsule.mode', '"float"')
+storage.set('ocq.capsule.hidden', 'false')
+storage.delete('ocq.source')
+instances.clear()
+await import(new URL('../client.js?reload=7', import.meta.url).href)
+const ccRegs = []
+loaded.factory((name) => {
+  if (name === 'react') return React
+  if (name === 'react-dom') return ReactDOM
+  throw new Error(`unexpected require(${name})`)
+}).apply({
+  ...ctx,
+  slots: {
+    inject(_key, callback) { callback() },
+    register(options, component) { ccRegs.push({ options, component }) },
+  },
+})
+const ccSettings = ccRegs.find((entry) => entry.options.name === 'settings.section').component
+const ccFloating = ccRegs.find((entry) => entry.options.name === 'shell.overlay').component
+paint(ccFloating)
+await new Promise((resolve) => setTimeout(resolve, 40))
+let ccTree = paint(ccFloating)
+let ccCapsule = findNodes(ccTree, (node) => node.props && node.props.className === 'ocq-float')[0]
+if (!ccCapsule) throw new Error('float capsule missing before switching source')
+if (ccCapsule.props['aria-label'] !== 'OpenCode 用量') throw new Error(`float capsule label is ${ccCapsule.props['aria-label']}`)
+const switchButton = findNodes(ccTree, (node) => node.tag === 'button' && node.props && node.props['data-source-switch'] === '1')[0]
+if (!switchButton) throw new Error('capsule logo is not a source switch button')
+if (!findNodes(switchButton, (node) => node.tag === 'svg').length) throw new Error('OpenCode logo should be the svg mark')
+let stopped = false
+switchButton.props.onPointerDown({ stopPropagation() { stopped = true } })
+if (!stopped) throw new Error('logo pointerdown should stop propagation so the drag/click handler does not fire')
+stopped = false
+switchButton.props.onPointerUp({ stopPropagation() { stopped = true } })
+if (!stopped) throw new Error('logo pointerup should stop propagation so the panel does not toggle')
+stopped = false
+switchButton.props.onClick({ stopPropagation() { stopped = true } })
+if (!stopped) throw new Error('logo click should stop propagation')
+await new Promise((resolve) => setTimeout(resolve, 60))
+if (storage.get('ocq.source') !== '"commandcode"') throw new Error(`source was not persisted: ${storage.get('ocq.source')}`)
+if (requests.filter((entry) => entry.url.includes('/api/commandcode/report')).length === 0) throw new Error('switching to Command Code did not fetch its report')
+ccTree = paint(ccFloating)
+ccCapsule = findNodes(ccTree, (node) => node.props && node.props.className === 'ocq-float')[0]
+if (ccCapsule.props['aria-label'] !== 'Command Code 用量') throw new Error(`Command Code capsule label is ${ccCapsule.props['aria-label']}`)
+if (findNodes(ccTree, (node) => node.props && node.props.className === 'ocq-pop').length) throw new Error('switching source should not open the panel')
+const ccSwitchButton = findNodes(ccTree, (node) => node.tag === 'button' && node.props && node.props['data-source-switch'] === '1')[0]
+if (!findNodes(ccSwitchButton, (node) => node.tag === 'img' && String(node.props.src).startsWith('data:image/png;base64,')).length) {
+  throw new Error('Command Code logo should be the inlined png mark')
+}
+const ccText = collectText(ccTree)
+for (const expected of ['5H', 'W', '50%', '33%']) {
+  if (!ccText.includes(expected)) throw new Error(`Command Code capsule is missing ${expected}`)
+}
+if (ccText.includes('M') && ccText.includes('31%')) throw new Error('Command Code capsule should not show a monthly window')
+if (findNodes(ccTree, (node) => node.props && node.props.className === 'ocq-float-time').length !== 2) {
+  throw new Error('Command Code capsule should draw two time ticks')
+}
+// The rail also switches: only two windows, and the logo button switches back.
+storage.set('ocq.capsule.mode', '"rail"')
+storage.set('ocq.rail.windows', '["rolling","weekly","monthly"]')
+instances.clear()
+await import(new URL('../client.js?reload=8', import.meta.url).href)
+const ccRailRegs = []
+loaded.factory((name) => {
+  if (name === 'react') return React
+  if (name === 'react-dom') return ReactDOM
+  throw new Error(`unexpected require(${name})`)
+}).apply({
+  ...ctx,
+  slots: {
+    inject(_key, callback) { callback() },
+    register(options, component) { ccRailRegs.push({ options, component }) },
+  },
+})
+const ccRailFloating = ccRailRegs.find((entry) => entry.options.name === 'shell.overlay').component
+paint(ccRailFloating)
+await new Promise((resolve) => setTimeout(resolve, 60))
+let ccRailTree = paint(ccRailFloating)
+let ccRail = railNode(ccRailTree)
+if (!ccRail) throw new Error('Command Code rail missing')
+if (ccRail.props['aria-label'] !== 'Command Code 右侧用量胶囊') throw new Error(`Command Code rail label is ${ccRail.props['aria-label']}`)
+if (railItemsOf(ccRailTree).length !== 2) throw new Error(`Command Code rail should show two windows, got ${railItemsOf(ccRailTree).length}`)
+const ccRailSwitch = findNodes(ccRailTree, (node) => node.tag === 'button' && node.props && node.props['data-source-switch'] === '1')[0]
+if (!ccRailSwitch) throw new Error('rail logo is not a source switch button')
+stopped = false
+ccRailSwitch.props.onClick({ stopPropagation() { stopped = true } })
+if (!stopped) throw new Error('rail logo click should stop propagation')
+await new Promise((resolve) => setTimeout(resolve, 60))
+if (storage.get('ocq.source') !== '"opencode"') throw new Error('rail logo did not switch back to OpenCode')
+ccRailTree = paint(ccRailFloating)
+if (railItemsOf(ccRailTree).length !== 3) throw new Error('OpenCode rail should show three windows again')
+
+// The popover footer carries the source dot pair next to the console link.
+storage.set('ocq.capsule.mode', '"float"')
+storage.set('ocq.source', '"opencode"')
+instances.clear()
+await import(new URL('../client.js?reload=9', import.meta.url).href)
+const dotRegs = []
+loaded.factory((name) => {
+  if (name === 'react') return React
+  if (name === 'react-dom') return ReactDOM
+  throw new Error(`unexpected require(${name})`)
+}).apply({
+  ...ctx,
+  slots: {
+    inject(_key, callback) { callback() },
+    register(options, component) { dotRegs.push({ options, component }) },
+  },
+})
+const dotSettings = dotRegs.find((entry) => entry.options.name === 'settings.section').component
+const dotFloating = dotRegs.find((entry) => entry.options.name === 'shell.overlay').component
+paint(dotFloating)
+await new Promise((resolve) => setTimeout(resolve, 40))
+let dotTree = paint(dotFloating)
+const dotCapsule = findNodes(dotTree, (node) => node.props && node.props.className === 'ocq-float')[0]
+dotCapsule.props.onPointerDown(clickEvent)
+dotCapsule.props.onPointerUp(clickEvent)
+await new Promise((resolve) => setTimeout(resolve, 60))
+dotTree = paint(dotFloating)
+let dots = findNodes(dotTree, (node) => node.tag === 'button' && node.props && node.props['data-source-dot'])
+if (dots.length !== 2) throw new Error(`popover should render two source dots, got ${dots.length}`)
+if (dots[0].props['data-active'] !== '1' || dots[1].props['data-active'] !== '0') throw new Error('OpenCode dot should be active')
+const foot = findNodes(dotTree, (node) => node.props && node.props.className === 'ocq-pop-foot')[0]
+if (!findNodes(foot, (node) => node.props && node.props['data-source-dot']).length) throw new Error('source dots should live in the popover footer')
+if (!findNodes(foot, (node) => node.tag === 'a' && node.props.href === 'https://opencode.ai/console').length) throw new Error('footer console link missing')
+dots[1].props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 60))
+dotTree = paint(dotFloating)
+dots = findNodes(dotTree, (node) => node.tag === 'button' && node.props && node.props['data-source-dot'])
+if (dots[1].props['data-active'] !== '1') throw new Error('clicking the Command Code dot did not switch source')
+const ccFoot = findNodes(dotTree, (node) => node.props && node.props.className === 'ocq-pop-foot')[0]
+if (!findNodes(ccFoot, (node) => node.tag === 'a' && node.props.href === 'https://commandcode.ai/usage').length) {
+  throw new Error('Command Code footer should link to its own console')
+}
+const ccPopText = collectText(dotTree)
+for (const expected of ['Command Code', '额度', '5 小时', '每周', '成功率']) {
+  if (!ccPopText.includes(expected)) throw new Error(`Command Code popover is missing ${expected}`)
+}
+if (ccPopText.includes('每月')) throw new Error('Command Code popover should not show a monthly window')
+// The panel stays open while switching, and the dot pair is still there.
+if (!findNodes(dotTree, (node) => node.props && node.props.className === 'ocq-pop').length) throw new Error('panel closed on source switch')
+
+// Settings: the Query tab holds both key cards and the source picker.
+settingsTabButton(paint(dotSettings), 'query').props.onClick()
+const queryTree = paint(dotSettings)
+const queryText = collectText(queryTree)
+for (const expected of ['数据来源', 'OpenCode', 'Command Code', 'API key · OpenCode', 'API key · Command Code', '套餐']) {
+  if (!queryText.includes(expected)) throw new Error(`Query tab is missing ${expected}`)
+}
+const keyCards = findNodes(queryTree, (node) => node.props && node.props['data-key-card'])
+if (keyCards.length !== 2) throw new Error(`Query tab should render two key cards, got ${keyCards.length}`)
+const sourcePicks = findNodes(queryTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
+if (sourcePicks.length !== 2) throw new Error('Query tab should render two source pickers')
+if (sourcePicks[1].props['aria-checked'] !== 'true') throw new Error('Command Code should be the active source pick')
+sourcePicks[0].props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 40))
+if (storage.get('ocq.source') !== '"opencode"') throw new Error('source picker did not persist OpenCode')
+const ccKeyInput = findNodes(queryTree, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-input' && String(node.props.placeholder).includes('Command Code'))[0]
+if (!ccKeyInput) throw new Error('Command Code key input missing')
+const ccKeyCard = findNodes(queryTree, (node) => node.props && node.props['data-key-card'] === 'commandcode')[0]
+const ccSave = findNodes(ccKeyCard, (node) => node.tag === 'button' && String(node.props.className).includes('ocq-btn-primary'))[0]
+ccKeyInput.props.onChange({ target: { value: 'cc_test_key_123456' } })
+const queryTree2 = paint(dotSettings)
+const ccKeyCard2 = findNodes(queryTree2, (node) => node.props && node.props['data-key-card'] === 'commandcode')[0]
+const ccSave2 = findNodes(ccKeyCard2, (node) => node.tag === 'button' && String(node.props.className).includes('ocq-btn-primary'))[0]
+ccSave2.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 60))
+if (!requests.some((entry) => entry.method === 'POST' && entry.url.includes('/api/commandcode/key'))) {
+  throw new Error('saving the Command Code key did not POST to its key route')
 }
 
 if (errors.length > 0) throw new Error(`render errors: ${errors.map((error) => error.message).join('; ')}`)
