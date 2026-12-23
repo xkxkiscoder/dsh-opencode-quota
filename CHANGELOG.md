@@ -6,7 +6,7 @@
 
 - **并入 Command Code 用量（第二个数据源）**：同一个插件、同一个胶囊。Host 新增 `/dsh-opencode/api/commandcode/report` 与 `/dsh-opencode/api/commandcode/key`（GET 状态 / POST 保存或清除），取数逻辑移植自 `miko-cn/dsh-commandcode-quota`（MIT）：`/alpha/whoami`、`/alpha/billing/subscriptions`、`/alpha/billing/credits`、`/alpha/usage/summary`；支持 `?refresh=1` 与 `?plan=<档位>` 覆盖；key 解析顺序为插件配置 → DSH 凭据库（`COMMAND_CODE_API_KEY` 等）→ `~/.commandcode/auth.json` → `~/.dsh/.credentials.yaml`，key 只留在 Host。
 - **切换来源**：胶囊上**点击 logo** 切换 OpenCode ↔ Command Code（不触发拖动/开面板）；展开面板底部**点击圆点**切换（右侧仍是「在控制台打开」链接，随来源指向对应控制台）。右侧吸附胶囊同样支持，偏好保存在 `localStorage` 的 `ocq.source`。两个来源各自缓存报表与 key 状态，切换不会互相覆盖。
-- **Command Code 报表卡片**：额度（剩余 / 总额、已用百分比、周期时间进度、额外额度）、5 小时与每周窗口（没有每月）、本计费周期统计（请求、成功率、花费、tokens）、套餐档位（自动识别，可在设置里手动指定）。胶囊与右侧吸附对 Command Code 只画两个窗口；阈值配色同时参考额度与两个窗口。
+- **Command Code 报表卡片**：5 小时、每周窗口，以及把账户额度（credits）已用比例当作 **每月**用量显示的第三条（含计费周期时间进度与重置倒计时）；不单独的「额度」卡；本计费周期统计（请求、成功率、花费、tokens）、套餐档位（自动识别，可在设置里手动指定）。胶囊与右侧吸附对 Command Code 也画三条用量条；阈值配色同时参考额度与两个窗口。
 - **设置页分页**：拆成「用量」「界面」「查询」三个分页——用量页保留数字与 Star 卡；界面页放浮窗显示、界面形式、右侧窗口开关、迷你胶囊、刷新间隔；查询页放当前来源、两个来源各自的 API key 卡片与 Command Code 套餐档位。原有 `data-ui-mode` / `data-window-toggle` / `data-mini-toggle` / `.ocq-range` 控件不变，只是移到了「界面」分页。
 - 新增 `test/test-host-commandcode.mjs`（mock 四个 Command Code 接口：报表字段、套餐覆盖、key 路由、无 key 路径）；`test/test-client.mjs` 增加来源切换、面板圆点、Command Code 卡片、设置分页的断言。
 
@@ -15,6 +15,8 @@
 - 修复右侧胶囊在鼠标移入/移出回到收起态的过程中，左侧上下圆角会闪一下直角的问题：圆角过渡不再共用带回弹的 `cubic-bezier(.34,1.56,.64,1)`（该曲线在收尾时会把半径过冲到负值，被浏览器钳成 0），改为单独使用不回弹的 `ease-out`；位移、宽度等仍保留回弹。
 - 提高用量条未填充轨道的对比度：右侧胶囊、桌面浮窗、设置页与加载骨架的轨道底色从几乎与背景同色的 `bg-layer-2` / `bg-base` 混合，改为 `color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent)`，在明暗主题下都更显眼。
 - 同步调整警告态填充：70% 以上直接用 `--dsw-alias-state-warn-primary`（不再按旧轨道暗色混合 58%），避免轨道变亮后琥珀条反而更难辨认。
+- **详情面板固定尺寸**：外框高度固定为 `min(70vh, 480px)`，切换 OpenCode ↔ Command Code 时尺寸不变；来源页与标题区从右侧滑入（内容向左切换），内容区独立滚动，遵循 `prefers-reduced-motion`。
+- **Command Code 额度并入月用量**：额度不再单独占卡，其已用比例成为「每月」用量条（重置时间取计费周期结束），胶囊、右侧吸附、设置页与面板一致。
 
 ## 1.6.0 — 2026-12-23
 

@@ -127,11 +127,10 @@ Usage comes from the `GET /api/v2/usage/export` CSV, summarized over the last 30
 
 The Command Code fetching logic is ported from [miko-cn/dsh-commandcode-quota](https://github.com/miko-cn/dsh-commandcode-quota) (MIT) and keeps the same report shape:
 
-- **Credits**: remaining / total, used percentage, billing-period time progress, extra credits (purchased + free);
-- **Usage windows**: only **5-hour** and **weekly** (there is no monthly window); a plan without windows shows a note;
+- **Usage windows**: **5-hour** and **weekly** plus a third **monthly** bar that shows the credits used percentage (resets at the end of each billing period, with time tick and reset countdown); a plan without 5-hour / weekly windows shows a note;
 - **Billing period**: requests, success rate, cost, tokens;
 - **Plan**: auto-detected tier, overridable in **Settings → Query → Plan** (`individual-go` / `goat` / `pro` / `max` / `ultra` / `teams-pro` / `provider`, …);
-- the capsule and the rail draw only two windows (the rail never shows a third "monthly" item for Command Code); the threshold tint considers credits and both windows.
+- the capsule and the rail draw three bars (5H / W / M); the threshold tint considers credits and both windows.
 
 ### The capsule
 
@@ -146,7 +145,7 @@ Both styles share:
 - the same active source (`ocq.source`): click the logo on the capsule or the dots at the bottom of the panel to switch; both sources share the same interface settings and refresh interval;
 - automatic loading on startup (skeleton bars first, never silently empty) and refresh when you switch back to DSH;
 - the background refresh interval (default 5 minutes, configurable 1–10 minutes in Settings) and the same data source;
-- click to open the full panel (the docked rail opens it to the left, and the panel melts in with the same droplet animation), Escape or click the mask to close; the full panel always shows all three windows;
+- click to open the full panel (the docked rail opens it to the left, and the panel melts in with the same droplet animation), Escape or click the mask to close; the panel is a fixed size and switches sources in place with the content sliding in from the right;
 - amber at 70% and red at 90% based on any visible window's usage.
 
 ## FAQ

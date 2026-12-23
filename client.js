@@ -96,7 +96,6 @@ window.__ModuleLoader__.load({
       button: 'OpenCode 用量',
       title: 'OpenCode',
       usedOf: '已用',
-      renew: '重置',
       windows: '用量窗口',
       fiveHour: '5 小时',
       weekly: '每周',
@@ -172,7 +171,6 @@ window.__ModuleLoader__.load({
       starBody: '开源在 GitHub，点个 Star 支持一下。',
       starCta: '在 GitHub 上 Star',
       autoRefresh: '本页每分钟自动刷新',
-      periodRange: '本期',
       creditsUnit: '美元',
       timeProgress: '时间进度',
       leftPrefix: '还剩',
@@ -200,8 +198,6 @@ window.__ModuleLoader__.load({
       ccApiKeyPlaceholder: '粘贴 Command Code API key',
       ccApiKeyHint: '密钥只保存在 DSH 的凭据库里，不写配置文件，也不发给浏览器。留空则沿用环境变量 / Command Code CLI 登录 / DSH 凭据里的 key。',
       ccSrcCli: 'Command Code CLI 登录',
-      credit: '额度',
-      extraCredits: '额外额度',
       plan: '套餐',
       planTier: '套餐档位',
       planAuto: '自动识别',
@@ -221,7 +217,6 @@ window.__ModuleLoader__.load({
       activeSource: '当前来源',
       goQuery: '去配置',
       usageEmptyHint: '还没有用量数据，先到「查询」里配置 API key。',
-      ccOnlyTwoWindows: 'Command Code 只有 5 小时与每周两个窗口，右侧胶囊会自动只显示这两项。',
       switchToCommandCode: '切换到 Command Code',
       switchToOpenCode: '切换到 OpenCode',
     }
@@ -229,7 +224,6 @@ window.__ModuleLoader__.load({
       button: 'OpenCode usage',
       title: 'OpenCode',
       usedOf: 'used',
-      renew: 'resets',
       windows: 'Usage windows',
       fiveHour: '5-hour',
       weekly: 'Weekly',
@@ -305,7 +299,6 @@ window.__ModuleLoader__.load({
       starBody: 'It is open source on GitHub — a star helps a lot.',
       starCta: 'Star on GitHub',
       autoRefresh: 'This page refreshes every minute',
-      periodRange: 'Cycle',
       creditsUnit: 'USD',
       timeProgress: 'time',
       leftPrefix: '',
@@ -333,8 +326,6 @@ window.__ModuleLoader__.load({
       ccApiKeyPlaceholder: 'Paste a Command Code API key',
       ccApiKeyHint: 'The key is stored in the DSH credential store — never in configuration, never sent to the browser. Leave blank to keep using the environment / Command Code CLI / DSH credential key.',
       ccSrcCli: 'Command Code CLI login',
-      credit: 'Credits',
-      extraCredits: 'Extra credits',
       plan: 'Plan',
       planTier: 'Plan tier',
       planAuto: 'Auto-detect',
@@ -354,7 +345,6 @@ window.__ModuleLoader__.load({
       activeSource: 'Active source',
       goQuery: 'Configure',
       usageEmptyHint: 'No usage data yet — configure an API key under Query first.',
-      ccOnlyTwoWindows: 'Command Code has only 5-hour and weekly windows; the rail shows just those two.',
       switchToCommandCode: 'Switch to Command Code',
       switchToOpenCode: 'Switch to OpenCode',
     }
@@ -623,7 +613,8 @@ window.__ModuleLoader__.load({
       }
 
       /* ---- popover: deeper glass shell ---- */
-      .ocq-pop{position:fixed;z-index:${Z_POP};box-sizing:border-box;width:320px;max-height:min(70vh,540px);overflow-y:auto;overflow-x:hidden;
+      /* 固定的弹层面板：切换来源时外框尺寸完全不变，只有内部这一页滑动切换。 */
+      .ocq-pop{position:fixed;z-index:${Z_POP};box-sizing:border-box;width:320px;height:min(70vh,480px);overflow:hidden;
         display:flex;flex-direction:column;gap:9px;
         background:var(--dsw-alias-bg-overlay);
         background:
@@ -665,6 +656,16 @@ window.__ModuleLoader__.load({
       .ocq-pop[data-rail="1"] .ocq-pop-head,
       .ocq-pop[data-rail="0"] .ocq-pop-head{animation:ocq-pop-content-in .34s .12s ease-out both}
       @keyframes ocq-pop-content-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+      .ocq-pop-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+        scrollbar-width:thin;scrollbar-color:color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent) transparent}
+      .ocq-pop-body::-webkit-scrollbar{width:4px}
+      .ocq-pop-body::-webkit-scrollbar-track{background:transparent}
+      .ocq-pop-body::-webkit-scrollbar-thumb{border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent)}
+      /* 来源页切换：新页面从右侧滑入（内容向左移动），外框尺寸保持不动。 */
+      .ocq-pop-page{display:flex;flex-direction:column;gap:9px;animation:ocq-pop-page-in .32s cubic-bezier(.22,.9,.28,1) both}
+      @keyframes ocq-pop-page-in{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+      .ocq-pop-id{display:flex;align-items:center;gap:8px;min-width:0;animation:ocq-pop-id-in .26s cubic-bezier(.22,.9,.28,1) both}
+      @keyframes ocq-pop-id-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
       /* 遮罩淡入，避免面板弹入时背景突然变暗 */
       .ocq-backdrop{animation:ocq-backdrop-in .22s ease-out both}
       @keyframes ocq-backdrop-in{from{opacity:0}to{opacity:1}}
@@ -679,7 +680,7 @@ window.__ModuleLoader__.load({
         .ocq-pop .ocq-card{background:var(--dsw-alias-bg-layer-1)}
         .ocq-pop .ocq-stat{background:var(--dsw-alias-bg-layer-1)}
       }
-      .ocq-pop-head{display:flex;align-items:center;gap:8px}
+      .ocq-pop-head{display:flex;align-items:center;gap:8px;flex:none}
       .ocq-pop-title{font-weight:700;font-size:13.5px}
       .ocq-pop-sub{font-size:11px;color:var(--dsw-alias-label-secondary)}
       .ocq-pop-spacer{flex:1}
@@ -690,7 +691,7 @@ window.__ModuleLoader__.load({
       .ocq-pop .ocq-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
       .ocq-pop .ocq-stat{padding:7px 4px}
       .ocq-pop .ocq-stat-num{font-size:14px}
-      .ocq-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
+      .ocq-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
       .ocq-pop-foot-left{display:flex;align-items:center;gap:7px;min-width:0}
       /* ---- source switch: logo button on the capsule, dot pair in the panel footer ---- */
       .ocq-mark-btn,[data-source-switch]{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:7px}
@@ -715,7 +716,7 @@ window.__ModuleLoader__.load({
       .ocq-tab:hover{color:var(--dsw-alias-label-primary)}
       .ocq-tab[aria-selected="true"]{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
       .ocq-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
-      @media (prefers-reduced-motion: reduce){.ocq-bar-fill{transition:none}.ocq-spin{animation:none}.ocq-pop[data-rail="0"],.ocq-pop[data-rail="1"],.ocq-pop[data-rail="0"] .ocq-pop-head,.ocq-pop[data-rail="1"] .ocq-pop-head,.ocq-backdrop{animation:none;filter:none}}
+      @media (prefers-reduced-motion: reduce){.ocq-bar-fill{transition:none}.ocq-spin{animation:none}.ocq-pop[data-rail="0"],.ocq-pop[data-rail="1"],.ocq-pop[data-rail="0"] .ocq-pop-head,.ocq-pop[data-rail="1"] .ocq-pop-head,.ocq-backdrop,.ocq-pop-page,.ocq-pop-id{animation:none;filter:none}}
     `
 
     // ---------- shared store ----------
@@ -975,12 +976,6 @@ window.__ModuleLoader__.load({
       if (days === 1) return `+1 ${time}`
       return `${date.getMonth() + 1}/${date.getDate()} ${time}`
     }
-    function shortDate(iso) {
-      if (!iso) return null
-      const date = new Date(iso)
-      if (Number.isNaN(date.getTime())) return null
-      return `${date.getMonth() + 1}/${date.getDate()}`
-    }
     function relative(ts, tr, now) {
       if (!ts) return ''
       const diff = Math.max(0, (now || Date.now()) - ts)
@@ -989,21 +984,6 @@ window.__ModuleLoader__.load({
       if (diff < 3600000) return `${Math.floor(diff / 60000)} ${tr('minutesAgo')}`
       if (diff < 86400000) return `${Math.floor(diff / 3600000)} ${tr('hoursAgo')}`
       return `${Math.floor(diff / 86400000)} ${tr('daysAgo')}`
-    }
-    // "还剩 21 天 4 小时" / "21d 4h left", for a deadline in the future.
-    function futureText(ts, tr) {
-      const diff = ts - Date.now()
-      if (!Number.isFinite(diff)) return ''
-      if (diff <= 0) return tr('periodEnded')
-      const minutes = Math.max(1, Math.floor(diff / 60000))
-      let body
-      if (minutes < 60) {
-        body = `${minutes}m`
-      } else {
-        const hours = Math.floor(minutes / 60)
-        body = hours < 24 ? `${hours}h ${minutes % 60}m` : `${Math.floor(hours / 24)}d ${hours % 24}h`
-      }
-      return `${tr('leftPrefix')} ${body}${tr('leftSuffix')}`.replace(/\s+/g, ' ').trim()
     }
     // How much of a usage window has elapsed; the tick on the bar. The Host
     // sends the API's resetsAt, so no fixed-window approximation
@@ -1057,11 +1037,36 @@ window.__ModuleLoader__.load({
     function windowGauges(report, tr, source) {
       if (source === 'commandcode') {
         const windows = report && report.windows
-        if (!windows || windows.limited !== true) return []
-        return [
-          { key: 'rolling', tag: '5H', label: tr('fiveHour'), data: windows.fiveHour, windowMs: 5 * 3600000, countdownMode: 'hms' },
-          { key: 'weekly', tag: 'W', label: tr('weekly'), data: windows.weekly, windowMs: 7 * 86400000, countdownMode: 'dhms' },
-        ].filter((gauge) => gauge.data)
+        const credits = report && report.credits
+        const summary = report && report.summary
+        const gauges = []
+        if (windows && windows.limited === true) {
+          gauges.push(
+            { key: 'rolling', tag: '5H', label: tr('fiveHour'), data: windows.fiveHour, windowMs: 5 * 3600000, countdownMode: 'hms' },
+            { key: 'weekly', tag: 'W', label: tr('weekly'), data: windows.weekly, windowMs: 7 * 86400000, countdownMode: 'dhms' },
+          )
+        }
+        // Command Code 没有单独的每月窗口：账户额度（credits）按计费周期重置，
+        // 已用比例就是「每月用量」，因此把额度映射成第三条 M 用量条。
+        if (credits && typeof credits.percent === 'number' && Number.isFinite(credits.percent)) {
+          const periodEnd = summary && summary.periodEnd ? Date.parse(summary.periodEnd) : NaN
+          const periodStart = summary && summary.periodStart ? Date.parse(summary.periodStart) : NaN
+          gauges.push({
+            key: 'monthly',
+            tag: 'M',
+            label: tr('monthly'),
+            data: {
+              percent: credits.percent,
+              used: credits.used,
+              cap: credits.total,
+              resetAt: Number.isFinite(periodEnd) ? periodEnd : null,
+              periodStart: Number.isFinite(periodStart) ? summary.periodStart : null,
+            },
+            windowMs: 30 * 86400000,
+            countdownMode: 'dhms',
+          })
+        }
+        return gauges.filter((gauge) => gauge.data)
       }
       const go = report && report.goUsage && report.goUsage.available && report.goUsage.windows
       if (!go) return []
@@ -1507,76 +1512,36 @@ window.__ModuleLoader__.load({
       useStore()
       const report = store.report
       if (!report) return null
-      const credit = report.credits || {}
       const windows = report.windows || {}
       const summary = report.summary
-      const now = Date.now()
-      const periodPercent = (() => {
-        if (!summary || !summary.periodStart || !summary.periodEnd) return null
-        const start = Date.parse(summary.periodStart)
-        const end = Date.parse(summary.periodEnd)
-        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
-        return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))
-      })()
+      const gauges = windowGauges(report, tr, 'commandcode')
       const cards = []
-      cards.push(
-        h(
-          'div',
-          { className: 'ocq-card', key: 'credit' },
-          h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('credit'))),
-          h(
-            'div',
-            { className: 'ocq-bigline' },
-            h('span', { className: 'ocq-big', style: { color: toneVar(credit.percent) } }, credits(credit.remaining)),
-            credit.total ? h('span', { className: 'ocq-big-unit' }, `/ ${credits(credit.total)} ${tr('creditsUnit')}`) : null,
-          ),
-          h(Bar, {
-            percent: credit.percent,
-            timePercent: periodPercent,
-            timeTitle: periodPercent === null ? undefined : `${tr('timeProgress')} ${Math.round(periodPercent)}%`,
-          }),
-          h(
-            'div',
-            { className: 'ocq-meta' },
-            h('span', null, `${tr('usedOf')} ${credits(credit.used)} / ${credits(credit.total)} ${tr('creditsUnit')}`),
-            h('span', null, credit.percent !== null && credit.percent !== undefined ? `${credit.percent}%` : ''),
-          ),
-          summary && summary.periodEnd
-            ? h(
-                'div',
-                { className: 'ocq-meta', style: { marginTop: 4 } },
-                h(
-                  'span',
-                  null,
-                  summary.periodStart
-                    ? `${tr('periodRange')} ${shortDate(summary.periodStart)} – ${shortDate(summary.periodEnd)} · ${futureText(Date.parse(summary.periodEnd), tr)}`
-                    : `${tr('renew')} ${shortDate(summary.periodEnd)} · ${futureText(Date.parse(summary.periodEnd), tr)}`,
-                ),
-              )
-            : null,
-          credit.purchased || credit.free
-            ? h(
-                'div',
-                { className: 'ocq-meta', style: { marginTop: 4 } },
-                h('span', null, tr('extraCredits')),
-                h('span', null, `${credits(credit.purchased || 0)} + ${credits(credit.free || 0)} ${tr('creditsUnit')}`),
-              )
-            : null,
-        ),
-      )
+      // 额度不再单独占一张卡：它的已用比例就是「每月」用量条（见 windowGauges）。
       cards.push(
         h(
           'div',
           { className: 'ocq-card', key: 'windows' },
           h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('windows'))),
-          windows.limited
+          gauges.length
             ? h(
                 React.Fragment,
                 null,
-                h(Meter, { label: tr('fiveHour'), data: windows.fiveHour, tr, compactMode: small, countdownMode: 'hms', windowMs: 5 * 3600000 }),
-                h(Meter, { label: tr('weekly'), data: windows.weekly, tr, compactMode: small, countdownMode: 'dhms', windowMs: 7 * 86400000 }),
+                ...gauges.map((gauge) =>
+                  h(Meter, {
+                    key: gauge.key,
+                    label: gauge.label,
+                    data: gauge.data,
+                    tr,
+                    compactMode: small,
+                    countdownMode: gauge.countdownMode,
+                    windowMs: gauge.windowMs,
+                  }),
+                ),
               )
             : h('div', { className: 'ocq-note' }, tr('ccNoWindows')),
+          windows.limited !== true && gauges.length
+            ? h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('ccNoWindows'))
+            : null,
         ),
       )
       if (summary) {
@@ -2196,9 +2161,10 @@ window.__ModuleLoader__.load({
       }))
       // 右侧胶囊按用户勾选顺序渲染；没有数据的窗口保留占位项，
       // 颜色只由当前可见窗口决定（隐藏窗口再高也不影响）。
-      // Command Code 只有 5 小时与每周两个窗口，没有每月；至少保留一项。
-      let railKeys = (cc ? ['rolling', 'weekly'] : RAIL_KEYS).filter((key) => store.railWindows.includes(key))
-      if (!railKeys.length) railKeys = cc ? ['rolling', 'weekly'] : RAIL_KEYS.slice()
+      // 两个来源现在都有三条用量条（Command Code 的 M 来自每月额度）。
+      // 至少保留一项。
+      let railKeys = RAIL_KEYS.filter((key) => store.railWindows.includes(key))
+      if (!railKeys.length) railKeys = RAIL_KEYS.slice()
       const railGauges = railKeys.map((key) => {
         return gauges.find((gauge) => gauge.key === key) || { key, tag: RAIL_TAGS[key], data: null, time: null }
       })
@@ -2278,14 +2244,14 @@ window.__ModuleLoader__.load({
           h('span', { className: 'ocq-float-track ocq-skel' }),
           h('span', { className: 'ocq-float-pct' }, '—'),
         ),
-        cc ? null : h(
+        h(
           'span',
           { className: 'ocq-float-row', key: 'placeholder-monthly' },
           h('span', { className: 'ocq-float-tag' }, 'M'),
           h('span', { className: 'ocq-float-track ocq-skel' }),
           h('span', { className: 'ocq-float-pct' }, '—'),
         ),
-      ].filter(Boolean)
+      ]
       if (!miniRows.length) {
         miniRows.push(
           store.error
@@ -2307,8 +2273,8 @@ window.__ModuleLoader__.load({
         const width = 320
         if (railMode) {
           // 右侧胶囊的面板放在胶囊左边。垂直方向用 top:50% + translateY(-50%)
-          // 精确居中（与同样垂直居中的胶囊对齐）；比按估算高度算 bottom 更稳，
-          // 因为面板实际高度随内容/视口变化，估算值偏大时会被看出上移甚至越界。
+          // 精确居中（与同样垂直居中的胶囊对齐）；面板高度固定为
+          // min(70vh, 480px)，不会再随来源页内容变化。
           let left = box.left - width - 8
           if (left < 8) left = Math.max(8, window.innerWidth - width - 8)
           return { left }
@@ -2317,7 +2283,8 @@ window.__ModuleLoader__.load({
         if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8
         left = Math.max(8, left)
         let top = box.top - 8
-        const estimated = 480
+        // 与 .ocq-pop 的固定高度保持一致，避免面板增高后顶部越界。
+        const estimated = Math.min(480, Math.round(window.innerHeight * 0.7))
         if (top - estimated < 8) top = Math.min(window.innerHeight - 8, box.bottom + 8 + estimated)
         return { left, bottom: Math.max(8, window.innerHeight - top) }
       })()
@@ -2475,6 +2442,7 @@ window.__ModuleLoader__.load({
                 {
                   className: 'ocq-pop',
                   'data-rail': railMode ? '1' : '0',
+                  'data-source': source,
                   style: railMode
                     ? { left: popPos.left, top: '50%', transform: 'translateY(-50%)' }
                     : { left: popPos.left, bottom: popPos.bottom },
@@ -2484,50 +2452,62 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'ocq-pop-head' },
-                  h('span', { style: { display: 'grid', placeItems: 'center', width: 30, height: 30 } }, h(SourceIcon, { source, size: 28 })),
                   h(
                     'div',
-                    { style: { minWidth: 0 } },
-                    h('div', { className: 'ocq-pop-title' }, cc ? tr('sourceCommandCode') : tr('title')),
-                    h('div', { className: 'ocq-pop-sub' }, report && report.account ? (report.account.userName ? `@${report.account.userName}` : '') : ''),
+                    { className: 'ocq-pop-id', key: source },
+                    h('span', { style: { display: 'grid', placeItems: 'center', width: 30, height: 30 } }, h(SourceIcon, { source, size: 28 })),
+                    h(
+                      'div',
+                      { style: { minWidth: 0 } },
+                      h('div', { className: 'ocq-pop-title' }, cc ? tr('sourceCommandCode') : tr('title')),
+                      h('div', { className: 'ocq-pop-sub' }, report && report.account ? (report.account.userName ? `@${report.account.userName}` : '') : ''),
+                    ),
                   ),
                   h('span', { className: 'ocq-pop-spacer' }),
                   h('button', { className: 'ocq-icon-btn', type: 'button', title: tr('refresh'), 'aria-label': tr('refresh'), onClick: () => loadReport(true, source) }, '⟳'),
                   h('button', { className: 'ocq-icon-btn', type: 'button', title: tr('close'), 'aria-label': tr('close'), onClick: closePopover }, '✕'),
                 ),
-                !report && store.loading
-                  ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), cc ? tr('ccLoading') : tr('loading'))
-                  : !report && store.error === 'NO_KEY'
-                    ? h(KeyPrompt, { tr })
-                    : !report && store.error
-                      ? h(ErrorState, { tr, error: store.error, source, onRetry: () => loadReport(true, source) })
-                      : h(ReportCards, { tr, compact: true }),
-                // One-line pointer to the mini capsule. It retires itself once
-                // mini mode is on, and the user can dismiss it for good.
-                // 迷你胶囊是桌面浮窗才有的形态：右侧吸附时不给这个提示，
-                // 否则会把用户引向一个 rail 模式下并不存在的开关。
-                railMode || store.miniCapsule || store.miniTipDismissed
-                  ? null
-                  : h(
-                      'div',
-                      { className: 'ocq-tip' },
-                      h('span', { className: 'ocq-new' }, tr('badgeNew')),
-                      h('span', { className: 'ocq-tip-text' }, tr('miniTip')),
-                      h(
-                        'button',
-                        {
-                          type: 'button',
-                          className: 'ocq-tip-close',
-                          title: tr('close'),
-                          'aria-label': tr('close'),
-                          onClick: () => {
-                            store.set({ miniTipDismissed: true })
-                            writeLocal(TIP_KEY, true)
-                          },
-                        },
-                        '✕',
-                      ),
-                    ),
+                h(
+                  'div',
+                  { className: 'ocq-pop-body' },
+                  h(
+                    'div',
+                    { className: 'ocq-pop-page', key: source, 'data-source': source },
+                    !report && store.loading
+                      ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), cc ? tr('ccLoading') : tr('loading'))
+                      : !report && store.error === 'NO_KEY'
+                        ? h(KeyPrompt, { tr })
+                        : !report && store.error
+                          ? h(ErrorState, { tr, error: store.error, source, onRetry: () => loadReport(true, source) })
+                          : h(ReportCards, { tr, compact: true }),
+                    // One-line pointer to the mini capsule. It retires itself once
+                    // mini mode is on, and the user can dismiss it for good.
+                    // 迷你胶囊是桌面浮窗才有的形态：右侧吸附时不给这个提示，
+                    // 否则会把用户引向一个 rail 模式下并不存在的开关。
+                    railMode || store.miniCapsule || store.miniTipDismissed
+                      ? null
+                      : h(
+                          'div',
+                          { className: 'ocq-tip' },
+                          h('span', { className: 'ocq-new' }, tr('badgeNew')),
+                          h('span', { className: 'ocq-tip-text' }, tr('miniTip')),
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              className: 'ocq-tip-close',
+                              title: tr('close'),
+                              'aria-label': tr('close'),
+                              onClick: () => {
+                                store.set({ miniTipDismissed: true })
+                                writeLocal(TIP_KEY, true)
+                              },
+                            },
+                            '✕',
+                          ),
+                        ),
+                  ),
+                ),
                 h(
                   'div',
                   { className: 'ocq-pop-foot' },

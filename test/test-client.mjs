@@ -1024,12 +1024,13 @@ if (!findNodes(ccSwitchButton, (node) => node.tag === 'img' && String(node.props
   throw new Error('Command Code logo should be the inlined png mark')
 }
 const ccText = collectText(ccTree)
-for (const expected of ['5H', 'W', '50%', '33%']) {
+for (const expected of ['5H', 'W', 'M', '50%', '33%', '30%']) {
   if (!ccText.includes(expected)) throw new Error(`Command Code capsule is missing ${expected}`)
 }
-if (ccText.includes('M') && ccText.includes('31%')) throw new Error('Command Code capsule should not show a monthly window')
-if (findNodes(ccTree, (node) => node.props && node.props.className === 'ocq-float-time').length !== 2) {
-  throw new Error('Command Code capsule should draw two time ticks')
+// 额度就是 Command Code 的每月用量：M 行取 credits.percent（30%），不是 OpenCode 的 31%。
+if (ccText.includes('31%')) throw new Error('Command Code capsule leaked the OpenCode monthly window')
+if (findNodes(ccTree, (node) => node.props && node.props.className === 'ocq-float-time').length !== 3) {
+  throw new Error('Command Code capsule should draw three time ticks')
 }
 // The rail also switches: only two windows, and the logo button switches back.
 storage.set('ocq.capsule.mode', '"rail"')
@@ -1055,7 +1056,11 @@ let ccRailTree = paint(ccRailFloating)
 let ccRail = railNode(ccRailTree)
 if (!ccRail) throw new Error('Command Code rail missing')
 if (ccRail.props['aria-label'] !== 'Command Code 右侧用量胶囊') throw new Error(`Command Code rail label is ${ccRail.props['aria-label']}`)
-if (railItemsOf(ccRailTree).length !== 2) throw new Error(`Command Code rail should show two windows, got ${railItemsOf(ccRailTree).length}`)
+if (railItemsOf(ccRailTree).length !== 3) throw new Error(`Command Code rail should show three windows, got ${railItemsOf(ccRailTree).length}`)
+if (collectText(ccRailTree).includes('31%')) throw new Error('Command Code rail should not show the OpenCode monthly percent')
+for (const expected of ['5H', 'W', 'M', '30%']) {
+  if (!collectText(ccRailTree).includes(expected)) throw new Error(`Command Code rail is missing ${expected}`)
+}
 const ccRailSwitch = findNodes(ccRailTree, (node) => node.tag === 'button' && node.props && node.props['data-source-switch'] === '1')[0]
 if (!ccRailSwitch) throw new Error('rail logo is not a source switch button')
 stopped = false
@@ -1109,12 +1114,46 @@ if (!findNodes(ccFoot, (node) => node.tag === 'a' && node.props.href === 'https:
   throw new Error('Command Code footer should link to its own console')
 }
 const ccPopText = collectText(dotTree)
-for (const expected of ['Command Code', '额度', '5 小时', '每周', '成功率']) {
+for (const expected of ['Command Code', '5 小时', '每周', '每月', '成功率']) {
   if (!ccPopText.includes(expected)) throw new Error(`Command Code popover is missing ${expected}`)
 }
-if (ccPopText.includes('每月')) throw new Error('Command Code popover should not show a monthly window')
+if (!ccPopText.includes('30%')) throw new Error('Command Code popover should show the credit usage as the monthly percent')
+if (ccPopText.includes('额度')) throw new Error('Command Code popover should no longer render a separate credits card')
 // The panel stays open while switching, and the dot pair is still there.
 if (!findNodes(dotTree, (node) => node.props && node.props.className === 'ocq-pop').length) throw new Error('panel closed on source switch')
+
+// Fixed-size panel: a scrollable body holds the source page, which slides in
+// from the right on every switch; the shell never changes dimensions.
+const shapedPop = popNode(dotTree)
+const popBody = findNodes(shapedPop, (node) => node.props && node.props.className === 'ocq-pop-body')[0]
+if (!popBody) throw new Error('popover has no fixed-height scrollable body')
+const popPage = findNodes(popBody, (node) => node.props && node.props.className === 'ocq-pop-page')[0]
+if (!popPage) throw new Error('popover body should wrap the source content in a sliding page')
+if (popPage.props.key !== 'commandcode' || popPage.props['data-source'] !== 'commandcode') throw new Error('popover page is not keyed by the active source')
+if (shapedPop.props['data-source'] !== 'commandcode') throw new Error('popover should expose its active source')
+if (!findNodes(shapedPop, (node) => node.props && node.props.className === 'ocq-pop-id')[0]) throw new Error('popover identity block is missing')
+const fixedCss = created[0].textContent || ''
+for (const needle of [
+  'height:min(70vh,480px);overflow:hidden',
+  '.ocq-pop-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto',
+  '.ocq-pop-page{',
+  '@keyframes ocq-pop-page-in{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}',
+  '.ocq-pop-id{',
+  '.ocq-pop-page,.ocq-pop-id{animation:none;filter:none}',
+]) {
+  if (!fixedCss.includes(needle)) throw new Error(`fixed-panel styles are missing ${needle}`)
+}
+
+// Command Code's credits percentage is the monthly bar, everywhere.
+const ccUsage = paint(dotSettings)
+const ccBars = findNodes(ccUsage, (node) => node.props && node.props.className === 'ocq-bar')
+if (ccBars.length !== 3) throw new Error(`Command Code usage tab should draw three bars, got ${ccBars.length}`)
+const ccBarPercents = ccBars.map((bar) => {
+  const fill = findNodes(bar, (node) => node.props && String(node.props.className || '').includes('ocq-bar-fill'))[0]
+  return fill && fill.props.style ? fill.props.style.width : ''
+})
+if (ccBarPercents.join(',') !== '50%,33.3%,30%') throw new Error(`Command Code bar widths are ${ccBarPercents.join(',')}`)
+if (collectText(ccUsage).includes('额度')) throw new Error('Command Code usage tab should not render a separate credits card')
 
 // Settings: the Query tab holds both key cards and the source picker.
 settingsTabButton(paint(dotSettings), 'query').props.onClick()
