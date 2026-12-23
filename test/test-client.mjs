@@ -322,8 +322,12 @@ await new Promise((resolve) => setTimeout(resolve, 60))
 const settingsTree = paint(settings)
 const settingsText = collectText(settingsTree)
 console.log('settings text:', settingsText)
-for (const expected of ['Demo Workspace', '2.3K', '18', '$1.81', '231.5M', '用量窗口', '5 小时', '每周', '在 GitHub 上 Star', '模型花费 Top 5', '权限']) {
+for (const expected of ['2.3K', '18', '$1.81', '231.5M', '用量窗口', '5 小时', '每周', '在 GitHub 上 Star', '模型花费 Top 5']) {
   if (!settingsText.includes(expected)) throw new Error(`settings page is missing ${expected}`)
+}
+// 工作区卡片已移除：不再显示工作区名、角色 chip 或权限列表。
+for (const gone of ['Demo Workspace', '权限', 'usage:read', '工作区']) {
+  if (settingsText.includes(gone)) throw new Error(`settings page should no longer render the workspace card (${gone})`)
 }
 // Settings are split into three pages: Usage / Interface / Query.
 const settingsTabButton = (tree, id) =>

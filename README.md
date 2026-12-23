@@ -119,9 +119,9 @@
 
 配置里的 `usageRange` 决定向 API 请求 `7d` / `30d` / `90d` 的原始数据，面板汇总其中最近 30 天（默认取 `90d`，保证整月花费也算得全）。
 
-### 工作区
+### 账号信息
 
-`GET /api/v2/me` 用任意有效 key 都能调用，面板用它显示工作区（`workspace`）、当前凭据（`credential`）、有效角色（`effective_role`）、权限（`permissions` / `scopes`）和密钥前缀（`key_prefix`）。面板上的角色 chip 显示 `effective_role`，据此可以确认这把 key 是不是 Owner / Admin 或服务账号。
+`GET /api/v2/me` 用任意有效 key 都能调用。面板用它显示账号名（`account`）和密钥前缀（`credential.key_prefix`）；工作区、角色与权限列表不再在设置页展示（报表里仍保留这些字段）。
 
 ### Command Code 数据源
 
@@ -301,7 +301,7 @@ $env:SHARP_PATH='<path-to-node_modules>/sharp'; node scripts/make-assets.mjs
 ## 已知限制
 
 - 用量是按天 / 按模型导出的 CSV 汇总，没有逐条请求明细。
-- 普通成员密钥对用量导出返回 403，此时面板只显示 `/api/v2/me` 的工作区信息与 Go 用量窗口。
+- 普通成员密钥对用量导出返回 403，此时面板只显示 `/api/v2/me` 的账号信息与 Go 用量窗口。
 - OpenCode Console 的这些接口没有公开稳定性承诺；字段缺失时面板会降级显示而不是报错。
 - OpenCode 是第三方服务，本插件只是它的数据看板，与官方无隶属关系。
 

@@ -116,7 +116,6 @@ window.__ModuleLoader__.load({
       success: '活跃天数',
       cost: '花费',
       tokens: '输入 / 输出',
-      workspace: '工作区',
       studio: '在控制台打开',
       refresh: '刷新',
       refreshing: '刷新中…',
@@ -190,7 +189,6 @@ window.__ModuleLoader__.load({
       models: '模型花费 Top 5',
       noModels: '暂无模型用量',
       usageUnavailable: '用量明细不可读（需要 Usage: Read 与 Owner/Admin 权限）',
-      permissions: '权限',
       sourceOpenCode: 'OpenCode',
       sourceCommandCode: 'Command Code',
       switchSourceHint: '点击切换来源：OpenCode ↔ Command Code',
@@ -244,7 +242,6 @@ window.__ModuleLoader__.load({
       success: 'active days',
       cost: 'cost',
       tokens: 'in / out',
-      workspace: 'Workspace',
       studio: 'Open console',
       refresh: 'Refresh',
       refreshing: 'Refreshing…',
@@ -318,7 +315,6 @@ window.__ModuleLoader__.load({
       models: 'Top 5 models by cost',
       noModels: 'No model usage yet',
       usageUnavailable: 'Usage data unreadable (Usage: Read and owner/admin required)',
-      permissions: 'Scopes',
       sourceOpenCode: 'OpenCode',
       sourceCommandCode: 'Command Code',
       switchSourceHint: 'Click to switch source: OpenCode ↔ Command Code',
@@ -1393,36 +1389,6 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function WorkspaceCard({ tr }) {
-      useStore()
-      const report = store.report
-      if (!report) return null
-      const credential = report.credential || {}
-      const scopes = Array.isArray(credential.scopes) ? credential.scopes : []
-      return h(
-        'div',
-        { className: 'ocq-card' },
-        h(
-          'div',
-          { className: 'ocq-card-head' },
-          h('div', { className: 'ocq-card-title' }, tr('workspace')),
-          credential.role ? h('span', { className: 'ocq-chip' }, credential.role) : null,
-        ),
-        h(
-          'div',
-          { className: 'ocq-row' },
-          h('span', { className: 'ocq-row-label' }, tr('workspace')),
-          h('span', { className: 'ocq-row-val' }, (report.workspace && report.workspace.name) || '—'),
-        ),
-        h(
-          'div',
-          { className: 'ocq-row' },
-          h('span', { className: 'ocq-row-label' }, tr('permissions')),
-          h('span', { className: 'ocq-row-val', style: { fontSize: 11, textAlign: 'right' } }, scopes.length ? scopes.join(', ') : '—'),
-        ),
-      )
-    }
-
     function ReportCards({ tr, compact: small }) {
       useStore()
       const report = store.report
@@ -1975,7 +1941,7 @@ window.__ModuleLoader__.load({
               React.Fragment,
               null,
               h(ReportCards, { tr }),
-              cc ? h(PlanCard, { tr }) : h(WorkspaceCard, { tr }),
+              cc ? h(PlanCard, { tr }) : null,
               store.error ? h('div', { className: 'ocq-card' }, h('div', { className: 'ocq-note ocq-err' }, `${tr('error')}: ${store.error}`)) : null,
               h(
                 'div',

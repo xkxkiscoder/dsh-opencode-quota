@@ -119,9 +119,9 @@ Usage comes from the `GET /api/v2/usage/export` CSV, summarized over the last 30
 
 `usageRange` controls whether the API returns `7d` / `30d` / `90d` of raw data; the panel summarizes the latest 30 days available (default `90d`, so a whole UTC month is always covered).
 
-### Workspace
+### Account
 
-`GET /api/v2/me` works with any valid key. The panel uses it for the `workspace`, `credential`, `effective_role`, `permissions` / `scopes` and `key_prefix`, so you can confirm at a glance whether the key is Owner / Admin or a service account.
+`GET /api/v2/me` works with any valid key. The panel uses it for the account name (`account`) and the key prefix (`credential.key_prefix`); the workspace, role and scope list are no longer shown in Settings (the report still carries those fields).
 
 ### Command Code source
 
@@ -301,7 +301,7 @@ This fork publishes no npm package; users install it from the GitHub source URL:
 ## Known limitations
 
 - Usage is a per-day / per-model CSV summary; there is no per-request detail.
-- Member keys get 403 on usage export; the panel then only shows `/api/v2/me` workspace information and the Go usage windows.
+- Member keys get 403 on usage export; the panel then only shows `/api/v2/me` account information and the Go usage windows.
 - These OpenCode Console endpoints have no public stability promise; missing fields degrade instead of breaking the panel.
 - OpenCode is a third-party service; this plugin is an unofficial dashboard for it.
 
