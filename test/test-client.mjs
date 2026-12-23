@@ -304,6 +304,37 @@ sampleReport.goUsage.windows.monthly.resetAt = null
 const rolledText = collectText(paint(settings))
 if (!rolledText.includes('重置 —')) throw new Error('a window without resetAt dropped its reset line instead of showing a dash')
 if (!rolledText.includes('31%')) throw new Error('a window without resetAt lost its usage numbers')
+
+// 用量条上方不再重复百分比：设置页与展开面板共用 Meter，每个窗口的百分比只在条下方出现一次。
+function percentCounts(tree) {
+  const counts = {}
+  for (const match of collectText(tree).matchAll(/(\d+)%/g)) {
+    const value = Number(match[1])
+    counts[value] = (counts[value] || 0) + 1
+  }
+  return counts
+}
+const meterTree = paint(settings)
+// 只看「用量窗口」那张卡；页面上其它 ocq-meta 与用量百分比无关。
+const usageCard = findNodes(meterTree, (node) => node.props && node.props.className === 'ocq-card' && collectText(node).includes('用量窗口'))[0]
+if (!usageCard) throw new Error('usage windows card not found')
+const meterMetas = findNodes(usageCard, (node) => node.props && node.props.className === 'ocq-meta')
+const meterHeads = meterMetas.filter((meta) => !collectText(meta).includes('重置'))
+if (meterHeads.length !== 3) throw new Error(`expected three usage meter header rows, got ${meterHeads.length}`)
+for (const head of meterHeads) {
+  if (collectText(head).includes('%')) throw new Error(`usage bar header still shows a percentage: ${collectText(head)}`)
+}
+const settingsPercents = percentCounts(usageCard)
+for (const value of [5, 54, 31]) {
+  if (settingsPercents[value] !== 1) {
+    throw new Error(`settings page shows ${value}% ${settingsPercents[value] || 0} times, expected exactly once (below the bar)`)
+  }
+}
+// 条下方那行仍保留百分比（与速率限制 / scope 文案并列）。
+const belowBarPercents = meterMetas
+  .filter((meta) => collectText(meta).includes('重置'))
+  .map((meta) => (collectText(meta).match(/(\d+)%/) || [])[1])
+if (belowBarPercents.join(',') !== '5,54,31') throw new Error(`percentages below the bars are ${belowBarPercents.join(',')}, expected 5,54,31`)
 sampleReport.goUsage.windows.monthly.resetAt = savedResetAt
 
 // Ahead of the clock: the fill takes the softer warn tone and the tick turns
@@ -465,6 +496,272 @@ if (collectText(paint(floating)).includes('迷你胶囊')) throw new Error('dism
 if (storage.get('ocq.miniTip.dismissed') !== 'true') throw new Error('tip dismissal was not persisted')
 const backdrop = findNodes(popTree, (node) => node.props && node.props.style && node.props.style.zIndex === 2147482999)[0]
 if (!backdrop) throw new Error('popover backdrop is missing its top-layer z-index')
+
+// ---- second capsule style: the right-edge rail ----
+const modeButton = (tree, mode) =>
+  findNodes(tree, (node) => node.tag === 'button' && node.props && node.props['data-ui-mode'] === mode)[0]
+const windowToggle = (tree, key) =>
+  findNodes(tree, (node) => node.tag === 'button' && node.props && node.props['data-window-toggle'] === key)[0]
+const railNode = (tree) => findNodes(tree, (node) => node.props && node.props.className === 'ocq-rail')[0]
+const railItemsOf = (tree) =>
+  findNodes(tree, (node) => node.props && String(node.props.className || '').split(' ').includes('ocq-rail-item'))
+const popNode = (tree) => findNodes(tree, (node) => node.props && node.props.className === 'ocq-pop')[0]
+
+// 1) Default: float mode, and no rail controls in the settings card.
+let modeTree = paint(settings)
+const floatModeButton = modeButton(modeTree, 'float')
+const railModeButton = modeButton(modeTree, 'rail')
+if (!floatModeButton || !railModeButton) throw new Error('the settings card is missing the capsule-style buttons')
+if (floatModeButton.props['aria-checked'] !== 'true') throw new Error('float should be the default capsule style')
+if (railModeButton.props['aria-checked'] !== 'false') throw new Error('rail should start unselected')
+if (!findNodes(modeTree, (node) => node.props && node.props['data-mini-toggle'] === '1').length) {
+  throw new Error('float mode lost the compact-capsule switch')
+}
+if (findNodes(modeTree, (node) => node.props && node.props['data-window-toggle']).length) {
+  throw new Error('float mode should not render the rail window switches')
+}
+let floatPaint = paint(floating)
+if (!findNodes(floatPaint, (node) => node.props && node.props.className === 'ocq-float').length) {
+  throw new Error('float mode lost the floating capsule')
+}
+if (railNode(floatPaint)) throw new Error('float mode rendered the rail capsule')
+
+// 2) Switching to rail persists the mode, swaps the controls and the capsule.
+railModeButton.props.onClick()
+if (storage.get('ocq.capsule.mode') !== '"rail"') throw new Error(`rail mode was not persisted (${storage.get('ocq.capsule.mode')})`)
+modeTree = paint(settings)
+if (modeButton(modeTree, 'rail').props['aria-checked'] !== 'true') throw new Error('the rail button did not become selected')
+for (const key of ['rolling', 'weekly', 'monthly']) {
+  const toggle = windowToggle(modeTree, key)
+  if (!toggle) throw new Error(`missing rail window switch ${key}`)
+  if (toggle.props['aria-checked'] !== 'true') throw new Error(`rail window ${key} should start visible`)
+}
+if (findNodes(modeTree, (node) => node.props && node.props['data-mini-toggle'] === '1').length) {
+  throw new Error('rail mode still renders the compact-capsule switch')
+}
+let railTree = paint(floating)
+let rail = railNode(railTree)
+if (!rail) throw new Error('rail mode did not render the rail capsule')
+if (findNodes(railTree, (node) => node.props && node.props.className === 'ocq-float').length) {
+  throw new Error('rail mode still rendered the floating capsule')
+}
+if (railItemsOf(railTree).length !== 3) throw new Error(`rail has ${railItemsOf(railTree).length} items, expected 3`)
+const railText = collectText(rail)
+for (const expected of ['5H', '5%', 'W', '54%', 'M', '31%']) {
+  if (!railText.includes(expected)) throw new Error(`rail is missing ${expected}`)
+}
+if (findNodes(railTree, (node) => node.props && node.props.className === 'ocq-rail-fill').length !== 3) {
+  throw new Error('rail should draw three fills')
+}
+if (findNodes(railTree, (node) => node.props && node.props.className === 'ocq-rail-time').length !== 3) {
+  throw new Error('rail should draw a time tick for every window')
+}
+if (rail.props['data-severity'] !== 'ok') throw new Error(`rail starts at severity ${rail.props['data-severity']}`)
+
+// ---- usage bars: always vertical columns, stacked top to bottom ----
+// 用户明确要求不要横排：没有方向切换控件，轨道的宽高是竖柱、填充只设 height、刻度只设 bottom。
+if (rail.props['data-layout'] !== undefined) throw new Error('rail should not expose a bar-layout switch')
+if (findNodes(railTree, (node) => node.props && (node.props['data-rail-flip'] !== undefined || node.props['data-rail-layout'] !== undefined)).length) {
+  throw new Error('rail still renders a horizontal/vertical orientation control')
+}
+if (findNodes(paint(settings), (node) => node.props && node.props['data-rail-layout'] !== undefined).length) {
+  throw new Error('settings still renders a bar-orientation control')
+}
+const railBars = findNodes(railTree, (node) => node.props && node.props.className === 'ocq-rail-bars')[0]
+if (!railBars) throw new Error('rail bars container not found')
+const railItems = railItemsOf(railTree)
+if (railItems.length !== 3) throw new Error(`rail bars should stack three items, got ${railItems.length}`)
+for (const item of railItems) {
+  const track = findNodes(item, (node) => node.props && node.props.className === 'ocq-rail-track')[0]
+  if (!track) throw new Error('rail item has no track')
+  // 每项自上而下：百分比 → 进度条 → 窗口标签。
+  const kinds = (item.children || []).filter((child) => child && child.props).map((child) => child.props.className)
+  if (kinds.join(',') !== 'ocq-rail-pct,ocq-rail-track,ocq-rail-tag') {
+    throw new Error(`rail item order is ${kinds.join(',')}, expected pct,track,tag`)
+  }
+}
+let verticalFills = findNodes(railTree, (node) => node.props && node.props.className === 'ocq-rail-fill')
+if (verticalFills.length !== 3) throw new Error('vertical rail should draw three fills')
+for (const fill of verticalFills) {
+  if (fill.props.style.height === undefined) throw new Error('vertical rail fill has no height')
+  if (fill.props.style.width !== undefined) throw new Error(`vertical rail fill should not set width, got ${fill.props.style.width}`)
+}
+let verticalTicks = findNodes(railTree, (node) => node.props && node.props.className === 'ocq-rail-time')
+if (verticalTicks.length !== 3) throw new Error('vertical rail should draw three time ticks')
+for (const tick of verticalTicks) {
+  if (tick.props.style.bottom === undefined) throw new Error('vertical rail tick has no bottom offset')
+  if (tick.props.style.left !== undefined) throw new Error(`vertical rail tick should not set left, got ${tick.props.style.left}`)
+}
+// CSS：竖柱（窄而高）、容器竖排、不存在任何横向布局选择器。
+const layoutCss = created[0].textContent || ''
+if (!/\.ocq-rail-track\{[^}]*width:6px;height:34px/.test(layoutCss)) throw new Error('rail track is not a tall thin vertical column')
+if (!/\.ocq-rail-bars\{[^}]*flex-direction:column/.test(layoutCss)) throw new Error('rail bars container is not stacked vertically')
+if (/flex-direction:row/.test(layoutCss.slice(layoutCss.indexOf('.ocq-rail{'), layoutCss.indexOf('/* ---- popover')))) {
+  throw new Error('rail styles still contain a horizontal row layout')
+}
+if (layoutCss.includes('ocq-rail-flip') || layoutCss.includes('horizontal')) {
+  throw new Error('rail styles still mention a horizontal/flip variant')
+}
+
+// A true zero draws no rail fill; sub-1% keeps the 4% nub (vertical: height, not width).
+sampleReport.goUsage.windows.rolling.percent = 0
+let railFills = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-rail-fill')
+if (String(railFills[0].props.style.height) !== '0%') throw new Error(`a 0% rail bar fills ${railFills[0].props.style.height}`)
+sampleReport.goUsage.windows.rolling.percent = 0.4
+railFills = findNodes(paint(floating), (node) => node.props && node.props.className === 'ocq-rail-fill')
+if (String(railFills[0].props.style.height) !== '4%') {
+  throw new Error(`a 0.4% rail bar fills ${railFills[0].props.style.height}, expected a 4% nub`)
+}
+sampleReport.goUsage.windows.rolling.percent = 5
+
+// 3) Window switches persist and the last one cannot be turned off.
+windowToggle(paint(settings), 'monthly').props.onClick()
+if (JSON.stringify(JSON.parse(storage.get('ocq.rail.windows'))) !== JSON.stringify(['rolling', 'weekly'])) {
+  throw new Error(`rail windows persisted as ${storage.get('ocq.rail.windows')}`)
+}
+railTree = paint(floating)
+if (findNodes(railTree, (node) => node.props && node.props['data-window'] === 'monthly').length) {
+  throw new Error('monthly stayed on the rail after being switched off')
+}
+if (collectText(railNode(railTree)).includes('31%')) throw new Error('monthly percentage stayed after being switched off')
+windowToggle(paint(settings), 'weekly').props.onClick()
+railTree = paint(floating)
+if (railItemsOf(railTree).length !== 1) throw new Error(`rail has ${railItemsOf(railTree).length} items, expected only rolling`)
+const rollingToggle = windowToggle(paint(settings), 'rolling')
+if (rollingToggle.props['aria-disabled'] !== 'true') throw new Error('the last visible window switch is not aria-disabled')
+rollingToggle.props.onClick()
+if (JSON.stringify(JSON.parse(storage.get('ocq.rail.windows'))) !== JSON.stringify(['rolling'])) {
+  throw new Error('the last rail window was switched off')
+}
+if (railItemsOf(paint(floating)).length !== 1) throw new Error('the rail lost its last item')
+
+// 4) Re-open monthly: rail order follows RAIL_KEYS, severity only visible windows.
+windowToggle(paint(settings), 'monthly').props.onClick()
+railTree = paint(floating)
+const twoItems = railItemsOf(railTree)
+if (twoItems.length !== 2 || twoItems[0].props['data-window'] !== 'rolling' || twoItems[1].props['data-window'] !== 'monthly') {
+  throw new Error(`rail order is ${twoItems.map((item) => item.props['data-window']).join(',')}, expected rolling,monthly`)
+}
+sampleReport.goUsage.windows.weekly.percent = 95
+if (railNode(paint(floating)).props['data-severity'] !== 'ok') throw new Error('a hidden window changed the rail severity')
+sampleReport.goUsage.windows.monthly.percent = 75
+if (railNode(paint(floating)).props['data-severity'] !== 'warn') throw new Error('the rail did not turn amber at 75%')
+sampleReport.goUsage.windows.monthly.percent = 95
+if (railNode(paint(floating)).props['data-severity'] !== 'danger') throw new Error('the rail did not turn red at 95%')
+sampleReport.goUsage.windows.weekly.percent = 54
+sampleReport.goUsage.windows.monthly.percent = 31
+
+// 5) Clicking the rail opens the full popover to its left.
+if (popNode(paint(floating))) railNode(paint(floating)).props.onClick()
+railNode(paint(floating)).props.onClick()
+const railPopTree = paint(floating)
+const railPop = popNode(railPopTree)
+if (!railPop) throw new Error('clicking the rail did not open the popover')
+if (Number(railPop.props.style.left) !== 572) {
+  throw new Error(`rail popover left is ${railPop.props.style.left}, expected 572`)
+}
+// 垂直居中：与同样垂直居中的胶囊对齐，而不是按估算高度用 bottom 定位。
+if (railPop.props.style.top !== '50%' || railPop.props.style.transform !== 'translateY(-50%)') {
+  throw new Error(`rail popover is not vertically centred: top=${railPop.props.style.top} transform=${railPop.props.style.transform}`)
+}
+const railPopText = collectText(railPopTree)
+for (const expected of ['5 小时', '每周', '每月']) {
+  if (!railPopText.includes(expected)) throw new Error(`rail popover is missing ${expected}`)
+}
+// 迷你胶囊提示只属于桌面浮窗。
+if (railPopText.includes('迷你胶囊')) throw new Error('rail mode should not show the mini-capsule tip')
+railNode(paint(floating)).props.onClick()
+if (popNode(paint(floating))) throw new Error('clicking the rail again did not close the popover')
+
+// 6) Back to float.
+modeButton(paint(settings), 'float').props.onClick()
+if (storage.get('ocq.capsule.mode') !== '"float"') throw new Error('float mode was not persisted')
+floatPaint = paint(floating)
+if (!findNodes(floatPaint, (node) => node.props && node.props.className === 'ocq-float').length) {
+  throw new Error('the floating capsule did not come back')
+}
+if (railNode(floatPaint)) throw new Error('the rail stayed after switching back to float')
+
+// 7) Startup restores persisted state, and bad values fall back safely.
+const reload = async (n, mode, windows) => {
+  if (mode === null) storage.delete('ocq.capsule.mode')
+  else storage.set('ocq.capsule.mode', mode)
+  if (windows === null) storage.delete('ocq.rail.windows')
+  else storage.set('ocq.rail.windows', windows)
+  instances.clear()
+  await import(new URL(`../client.js?reload=${n}`, import.meta.url).href)
+  const fresh = []
+  const freshCtx = {
+    ...ctx,
+    slots: {
+      inject(_key, callback) { callback() },
+      register(options, component) { fresh.push({ options, component }) },
+    },
+  }
+  loaded.factory((name) => {
+    if (name === 'react') return React
+    if (name === 'react-dom') return ReactDOM
+    throw new Error(`unexpected require(${name})`)
+  }).apply(freshCtx)
+  const component = fresh.find((entry) => entry.options.name === 'shell.overlay').component
+  paint(component) // mounts and places the capsule
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  return paint(component)
+}
+
+let reloadTree = await reload(1, '"rail"', '["monthly"]')
+if (!railNode(reloadTree)) throw new Error('a persisted rail mode did not restore the rail capsule')
+let reloadItems = railItemsOf(reloadTree)
+if (reloadItems.length !== 1 || reloadItems[0].props['data-window'] !== 'monthly') {
+  throw new Error(`restored rail windows are ${reloadItems.map((item) => item.props['data-window']).join(',')}, expected monthly`)
+}
+reloadTree = await reload(2, '"weird"', '[]')
+if (railNode(reloadTree)) throw new Error('an invalid mode did not fall back to float')
+if (!findNodes(reloadTree, (node) => node.props && node.props.className === 'ocq-float').length) {
+  throw new Error('an invalid mode did not restore the floating capsule')
+}
+reloadTree = await reload(3, '"rail"', '["bogus","monthly"]')
+reloadItems = railItemsOf(reloadTree)
+if (reloadItems.length !== 1 || reloadItems[0].props['data-window'] !== 'monthly') {
+  throw new Error('invalid rail window values were not filtered out')
+}
+reloadTree = await reload(4, '"rail"', '["monthly","rolling","monthly"]')
+reloadItems = railItemsOf(reloadTree)
+if (reloadItems.map((item) => item.props['data-window']).join(',') !== 'rolling,monthly') {
+  throw new Error('rail windows were not deduped into the fixed order')
+}
+reloadTree = await reload(5, '"rail"', '[]')
+if (railItemsOf(reloadTree).length !== 3) throw new Error('an empty rail window list did not fall back to all three windows')
+
+// 9) The shared "Show" switch hides the rail too.
+storage.set('ocq.capsule.hidden', 'true')
+storage.set('ocq.capsule.mode', '"rail"')
+storage.set('ocq.rail.windows', '["rolling","weekly","monthly"]')
+instances.clear()
+await import(new URL('../client.js?reload=6', import.meta.url).href)
+const hiddenRegs = []
+loaded.factory((name) => {
+  if (name === 'react') return React
+  if (name === 'react-dom') return ReactDOM
+  throw new Error(`unexpected require(${name})`)
+}).apply({
+  ...ctx,
+  slots: {
+    inject(_key, callback) { callback() },
+    register(options, component) { hiddenRegs.push({ options, component }) },
+  },
+})
+const hiddenFloating = hiddenRegs.find((entry) => entry.options.name === 'shell.overlay').component
+paint(hiddenFloating)
+await new Promise((resolve) => setTimeout(resolve, 20))
+if (railNode(paint(hiddenFloating))) throw new Error('the rail rendered while the shared Show switch was off')
+storage.set('ocq.capsule.hidden', 'false')
+
+// 10) The rail styles live in the injected stylesheet, token-coloured.
+const railCss = created[0].textContent || ''
+for (const needle of ['.ocq-rail{', 'right:10px', '[data-severity="warn"]', '[data-severity="danger"]']) {
+  if (!railCss.includes(needle)) throw new Error(`rail styles are missing ${needle}`)
+}
 
 if (errors.length > 0) throw new Error(`render errors: ${errors.map((error) => error.message).join('; ')}`)
 console.log('fetch calls:', fetchCalls)

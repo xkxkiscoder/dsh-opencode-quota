@@ -31,9 +31,8 @@ If you use OpenCode Go, you probably open the Console a few times a day to check
 This plugin moves that into DeepSeek Harness:
 
 - **a Settings page** with 5-hour / weekly / monthly usage, recent usage, per-model spend top 5 in one place;
-- **a floating capsule** that stays on screen with three progress bars — 5-hour, weekly and monthly usage — plus reset countdowns;
-- click the capsule for the full panel; drag it anywhere;
-- no second login, no tab switching.
+- **two capsule styles** (switch in **Settings → OpenCode → Floating widget**, takes effect immediately): the default **desktop floating** capsule is draggable, shows three progress bars for 5-hour / weekly / monthly usage with reset countdowns, and can switch to a compact (mini) mode; the **right-side docked** rail is a slim vertical capsule pinned inside the window's right edge, showing the three windows by default — each item is used %, a vertical progress column, and a window tag (5H / W / M), with the three columns stacked top to bottom rather than side by side — and per-window toggles in Settings (at least one stays on);
+- click the capsule for the full panel (the docked rail opens it to the left); no second login, no tab switching.
 
 ## What it looks like
 
@@ -43,7 +42,19 @@ This plugin moves that into DeepSeek Harness:
   <img src="assets/preview-settings.png" alt="Settings page" width="50%" />
 </p>
 
-<p align="center"><sub>Left: the panel · Right: Settings → OpenCode</sub></p>
+<p align="center"><sub>Desktop floating capsule: left, the panel · right, Settings → OpenCode</sub></p>
+
+<p align="center">
+  <img src="assets/preview-rail.png" alt="Right-side docked capsule" width="72%" />
+</p>
+
+<p align="center"><sub>Right-side docked capsule: pinned inside the window's right edge; every meter is a vertical column and the columns stack top to bottom, with any of 5-hour / weekly / monthly switched on</sub></p>
+
+<p align="center">
+  <img src="assets/preview-rail-popover.png" alt="Panel opened from the docked capsule" width="56%" />
+</p>
+
+<p align="center"><sub>Clicking the docked capsule opens the full panel to its left</sub></p>
 
 ## Get started in a minute
 
@@ -72,7 +83,7 @@ Keys saved from Settings go only into the DSH credential store and are never sen
 
 ### 3. Reload the page
 
-An "OpenCode" tab appears in Settings, and the floating capsule shows up at the bottom right — drag it wherever you like.
+An "OpenCode" tab appears in Settings, and a usage capsule shows up. By default it's the desktop floating capsule at the bottom right — drag it wherever you like. You can also switch to the right-side docked rail in **Settings → OpenCode → Floating widget**.
 
 ## What the numbers mean
 
@@ -86,7 +97,7 @@ The three windows come from OpenCode Go's `GET https://opencode.ai/inference/go/
 | `weekly` | weekly window, 50% of the monthly allowance | Monday 00:00 UTC |
 | `monthly` | monthly allowance | your billing cycle, shown as `resetsAt` |
 
-The panel and capsule show each meter's `percent` and a countdown to `resetsAt`; `status: rate-limited` is marked red as "rate-limited". This endpoint needs an active Go subscription; without one it returns 403 / EntitlementError and the panel says the windows are unreadable instead of showing 0%.
+The panel and capsule show each meter's `percent` (the used percentage sits below its progress bar; in the expanded panel and the Settings usage card each meter shows the percentage only once) and a countdown to `resetsAt`; `status: rate-limited` is marked red as "rate-limited". This endpoint needs an active Go subscription; without one it returns 403 / EntitlementError and the panel says the windows are unreadable instead of showing 0%.
 
 ### Recent usage
 
@@ -105,13 +116,20 @@ Usage comes from the `GET /api/v2/usage/export` CSV, summarized over the last 30
 
 `GET /api/v2/me` works with any valid key. The panel uses it for the `workspace`, `credential`, `effective_role`, `permissions` / `scopes` and `key_prefix`, so you can confirm at a glance whether the key is Owner / Admin or a service account.
 
-### The floating capsule
+### The capsule
 
-- Drag it anywhere; the position is remembered;
-- loads on startup (skeleton bars first, never silently empty);
-- refreshes when you switch back to DSH;
-- turns amber at 70% and red at 90% for any of the three windows;
-- hide it from the Settings page if you prefer.
+You can switch the capsule style in **Settings → OpenCode → Floating widget** (takes effect immediately; the preference is saved locally in the browser and kept with the browser/DSH profile):
+
+- **Desktop floating** (default): draggable, position remembered; three progress bars for 5-hour / weekly / monthly usage; supports a compact (mini) mode.
+- **Right-side docked**: a slim vertical rail pinned inside the window's right edge, vertically centered, and it does not scroll with the page. Its usage bars are always vertical columns — each item reads used %, a bottom-up vertical progress column, then the window tag, and the three columns are stacked top to bottom, never side by side (there is no horizontal variant). It shows the 5-hour / weekly / monthly windows by default; each can be toggled on or off in Settings (at least one stays on). Not draggable, no mini mode.
+
+Both styles share:
+
+- the same **Show** toggle (hides whichever capsule style is active);
+- automatic loading on startup (skeleton bars first, never silently empty) and refresh when you switch back to DSH;
+- the background refresh interval (default 5 minutes, configurable 1–10 minutes in Settings) and the same data source;
+- click to open the full panel (the docked rail opens it to the left), Escape or click the mask to close; the full panel always shows all three windows;
+- amber at 70% and red at 90% based on any visible window's usage.
 
 ## FAQ
 
@@ -131,7 +149,7 @@ The rolling 5-hour window starts at first use; the weekly window resets Monday 0
 The panel summarizes the CSV export and the website can lag a few minutes; hit refresh or reopen the panel to force the latest values.
 
 **The capsule disappeared.**
-Open **Settings → OpenCode** and turn "Show the floating widget" back on.
+Open **Settings → OpenCode** and turn "Show the floating widget" back on. This toggle applies to both the desktop floating capsule and the right-side docked rail.
 
 **I see `Failed to load plugins` on startup.**
 A 1.0.2 issue (an undeclared client service); fixed in 1.0.4 — upgrade to the latest version.
@@ -144,7 +162,9 @@ Yes. UI text follows the DSH language setting (Chinese and English are bundled),
 
 ## Configuration
 
-Usually you do not need this. To tune it, add to the profile's `cordis.patch.yml`:
+The capsule UI style (desktop floating / right-side docked) and which windows the docked rail shows are local browser preferences — switch them in **Settings → OpenCode → Floating widget**. There is no profile config for them.
+
+The settings below are profile-level; you usually do not need to change them. To tune them, add to the profile's `cordis.patch.yml`:
 
 ```yaml
 - id: opencode-quota

@@ -53,6 +53,21 @@ window.__ModuleLoader__.load({
     const REFRESH_MIN = 60000
     const REFRESH_MAX = 600000
     const REFRESH_DEFAULT = 300000
+    // 胶囊形态：桌面浮窗（float）或右侧吸附胶囊（rail）。右侧胶囊只显示
+    // 用户勾选的用量窗口，顺序固定为 5 小时 → 每周 → 每月。
+    const MODE_KEY = 'ocq.capsule.mode'
+    const RAIL_WINDOWS_KEY = 'ocq.rail.windows'
+    const RAIL_KEYS = ['rolling', 'weekly', 'monthly']
+    const RAIL_DEFAULT = ['rolling', 'weekly', 'monthly']
+    const RAIL_TAGS = { rolling: '5H', weekly: 'W', monthly: 'M' }
+    function normalizeMode(value) {
+      return value === 'rail' ? 'rail' : 'float'
+    }
+    function normalizeRailWindows(value) {
+      if (!Array.isArray(value)) return RAIL_DEFAULT.slice()
+      const picked = RAIL_KEYS.filter((key) => value.includes(key))
+      return picked.length ? picked : RAIL_DEFAULT.slice()
+    }
     function clampRefresh(ms) {
       const value = Number(ms)
       if (!Number.isFinite(value)) return REFRESH_DEFAULT
@@ -124,6 +139,14 @@ window.__ModuleLoader__.load({
       refreshHint: '浮窗后台多久拉一次数据，改完立即生效',
       widgetMini: '紧凑胶囊',
       widgetMiniHint: '只留图标和 5 小时 / 每周 / 每月三条进度条，不显示标签和百分比',
+      uiMode: '界面形式',
+      uiFloat: '桌面浮窗',
+      uiRail: '右侧吸附',
+      uiModeHint: '切换后立即生效，两种形式共用同一份用量数据',
+      railWindows: '胶囊显示窗口',
+      railWindowsHint: '至少保留一项；只影响右侧胶囊，展开面板始终显示全部窗口',
+      railHint: '胶囊吸附在窗体右边框内，点击展开完整用量面板',
+      railAria: 'OpenCode 右侧用量胶囊',
       badgeNew: 'NEW',
       miniTip: '迷你胶囊：在 设置 → 浮窗 中开启',
       collapsed: '收起',
@@ -212,6 +235,14 @@ window.__ModuleLoader__.load({
       refreshHint: 'How often the widget fetches in the background; applies immediately',
       widgetMini: 'Compact capsule',
       widgetMiniHint: 'Just the icon and the 5-hour, weekly and monthly bars, without labels or percentages',
+      uiMode: 'Capsule style',
+      uiFloat: 'Floating pill',
+      uiRail: 'Right docked',
+      uiModeHint: 'Applies immediately — both styles share the same usage data',
+      railWindows: 'Windows on the rail',
+      railWindowsHint: 'At least one stays on; affects the rail only — the expanded panel always lists every window',
+      railHint: 'Pinned to the right edge; click to open the full usage panel',
+      railAria: 'OpenCode usage rail',
       badgeNew: 'NEW',
       miniTip: 'Mini capsule: turn it on under Settings → floating widget',
       collapsed: 'Collapse',
@@ -329,6 +360,16 @@ window.__ModuleLoader__.load({
       .ocq-range-value{min-width:44px;justify-content:center;padding:1px 9px;border-radius:999px;font-size:11px;font-variant-numeric:tabular-nums;
         background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary)}
       .ocq-range-scale{display:flex;justify-content:space-between;margin-top:1px;font-size:10.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+      /* ---- segmented control: capsule style (floating pill / side rail) ---- */
+      .ocq-seg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+      .ocq-seg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;
+        background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
+      .ocq-seg-btn{padding:4px 10px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);
+        font:inherit;font-size:11.5px;font-weight:600;line-height:1.5;cursor:pointer}
+      .ocq-seg-btn:hover{color:var(--dsw-alias-label-primary)}
+      .ocq-seg-btn[aria-checked="true"]{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
+      .ocq-seg-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+      .ocq-toggle[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 
       /* ---- star card: one compact promo row at the top of the settings page ---- */
       .ocq-star{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
@@ -411,6 +452,47 @@ window.__ModuleLoader__.load({
       .ocq-float-dot[data-loading="1"]{animation:ocq-pulse 1s ease-in-out infinite}
       @keyframes ocq-pulse{0%,100%{opacity:1}50%{opacity:.25}}
 
+      /* ---- side rail: slim capsule pinned to the right edge, token colours
+         only (no hard-coded white/black glass highlights).
+         The usage bars always point straight up: each meter is a slender
+         vertical column, and the bars themselves are stacked top to bottom
+         inside the narrow rail — never side by side. ---- */
+      .ocq-rail{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:${Z_FLOAT};
+        box-sizing:border-box;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+        padding:10px 6px;border-radius:999px;cursor:pointer;
+        background:color-mix(in srgb, var(--dsw-alias-bg-overlay) 82%, transparent);
+        -webkit-backdrop-filter:blur(18px) saturate(180%);
+        backdrop-filter:blur(18px) saturate(180%);
+        border:1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 70%, transparent);
+        box-shadow:0 10px 28px color-mix(in srgb, var(--dsw-alias-label-primary) 14%, transparent);
+        color:var(--dsw-alias-label-primary);
+        font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:10px;font-weight:600;
+        font-variant-numeric:tabular-nums;user-select:none}
+      .ocq-rail:hover{background:color-mix(in srgb, var(--dsw-alias-bg-overlay) 92%, transparent)}
+      .ocq-rail:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+      .ocq-rail[data-severity="warn"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,transparent);
+        background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, var(--dsw-alias-bg-overlay))}
+      .ocq-rail[data-severity="danger"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 65%,transparent);
+        background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 18%, var(--dsw-alias-bg-overlay))}
+      .ocq-rail-mark{display:grid;place-items:center;flex:none;color:var(--dsw-alias-label-primary)}
+      .ocq-rail-sep{width:22px;height:1px;flex:none;background:var(--dsw-alias-border-l1)}
+      /* 三项从上到下堆叠；每一项内部是「标签 + 竖向柱状进度条 + 百分比」，
+         没有并排的横条，也没有任何水平排布变体。 */
+      .ocq-rail-bars{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;flex:none}
+      .ocq-rail-item{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1;flex:none}
+      .ocq-rail-tag{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+      .ocq-rail-pct{font-size:10px;font-weight:700;color:var(--dsw-alias-label-primary);white-space:nowrap}
+      .ocq-rail-track{position:relative;width:6px;height:34px;flex:none;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:visible}
+      .ocq-rail-fill{display:block;position:absolute;left:0;right:0;bottom:0;height:0;border-radius:999px;transition:height .5s ease}
+      .ocq-rail-time{position:absolute;z-index:2;left:-3px;right:-3px;bottom:0;height:2px;border-radius:1px;
+        background:var(--dsw-alias-state-business-primary);pointer-events:none}
+      .ocq-rail-time[data-ahead="1"]{background:var(--dsw-alias-state-error-primary)}
+      .ocq-rail-track.ocq-skel{overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
+      .ocq-rail-track.ocq-skel::after{content:"";position:absolute;inset:0;transform:translateY(-100%);
+        background:linear-gradient(180deg, transparent, color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent), transparent);
+        animation:ocq-rail-shimmer-y 1.2s ease-in-out infinite}
+      @keyframes ocq-rail-shimmer-y{to{transform:translateY(100%)}}
+
       /* ---- popover: deeper glass shell ---- */
       .ocq-pop{position:fixed;z-index:${Z_POP};width:320px;max-height:min(70vh,540px);overflow-y:auto;overflow-x:hidden;
         display:flex;flex-direction:column;gap:9px;
@@ -431,12 +513,15 @@ window.__ModuleLoader__.load({
         padding:12px 13px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px}
       .ocq-pop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
         background:radial-gradient(130% 70% at 14% 0%, rgba(255,255,255,.18), rgba(255,255,255,0) 60%)}
+      /* 右侧吸附的面板用 border-box 保证 width:320px 是包络宽度，弹层与胶囊之间才留得住 8px 间隙 */
+      .ocq-pop[data-rail="1"]{box-sizing:border-box}
       .ocq-pop .ocq-card{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 46%, transparent);
         border-color:rgba(255,255,255,.10)}
       .ocq-pop .ocq-stat{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 34%, transparent);
         border-color:rgba(255,255,255,.08)}
       @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
         .ocq-float{background:var(--dsw-alias-bg-overlay)}
+        .ocq-rail{background:var(--dsw-alias-bg-overlay)}
         .ocq-pop{background:var(--dsw-alias-bg-overlay)}
         .ocq-pop .ocq-card{background:var(--dsw-alias-bg-layer-1)}
         .ocq-pop .ocq-stat{background:var(--dsw-alias-bg-layer-1)}
@@ -467,6 +552,8 @@ window.__ModuleLoader__.load({
       popoverOpen: false,
       widgetHidden: false,
       miniCapsule: false,
+      capsuleMode: 'float',
+      railWindows: RAIL_DEFAULT.slice(),
       position: null,
       capsuleRect: null,
       keyMessage: '',
@@ -502,9 +589,33 @@ window.__ModuleLoader__.load({
 
     store.widgetHidden = readLocal(HIDDEN_KEY) === true
     store.miniCapsule = readLocal(MINI_KEY) === true
+    store.capsuleMode = normalizeMode(readLocal(MODE_KEY))
+    store.railWindows = normalizeRailWindows(readLocal(RAIL_WINDOWS_KEY))
     store.miniTipDismissed = readLocal(TIP_KEY) === true
     store.position = readLocal(POS_KEY)
     store.refreshMs = clampRefresh(readLocal(REFRESH_KEY) ?? REFRESH_DEFAULT)
+
+    // 设置页与胶囊共用的两个写入点：先更新 store（触发订阅组件重渲染），
+    // 再持久化，保证界面即时响应、下次启动也能恢复。
+    function setCapsuleMode(mode) {
+      const next = normalizeMode(mode)
+      store.set({ capsuleMode: next })
+      writeLocal(MODE_KEY, next)
+    }
+    function toggleRailWindow(key) {
+      if (!RAIL_KEYS.includes(key)) return
+      const current = store.railWindows
+      let next
+      if (current.includes(key)) {
+        // 至少保留一项：关掉最后一个时不写入、不改变状态。
+        if (current.length <= 1) return
+        next = current.filter((entry) => entry !== key)
+      } else {
+        next = RAIL_KEYS.filter((entry) => current.includes(entry) || entry === key)
+      }
+      store.set({ railWindows: next })
+      writeLocal(RAIL_WINDOWS_KEY, next)
+    }
 
     function useStore() {
       const [, force] = React.useState(0)
@@ -806,15 +917,14 @@ window.__ModuleLoader__.load({
       if (!data) return null
       const percent = data.percent || 0
       const timePercent = elapsedOf(data, now, windowMs)
-      const hasMoney = typeof data.used === 'number' && typeof data.cap === 'number'
       return h(
         'div',
         { style: { marginTop: compactMode ? 6 : 10 } },
         h(
           'div',
           { className: 'ocq-meta' },
+          // 用量条上方只放窗口名称；百分比只在条下方出现一次。
           h('span', { style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } }, label),
-          h('span', null, hasMoney ? `${credits(data.used)} / ${credits(data.cap)}` : `${Math.round(percent)}%`),
         ),
         h(Bar, {
           percent,
@@ -1211,31 +1321,105 @@ window.__ModuleLoader__.load({
         hidden ? h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('widgetHint')) : null,
         h(
           'div',
-          { className: 'ocq-spot' },
+          { className: 'ocq-seg-row' },
+          h('span', { className: 'ocq-row-label' }, tr('uiMode')),
           h(
             'div',
-            { className: 'ocq-row', style: { padding: 0 } },
-            h('span', { className: 'ocq-row-label', style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } }, tr('widgetMini')),
+            { className: 'ocq-seg', role: 'radiogroup', 'aria-label': tr('uiMode') },
             h(
               'button',
               {
                 type: 'button',
-                className: 'ocq-toggle',
-                role: 'switch',
-                'data-mini-toggle': '1',
-                'aria-checked': store.miniCapsule ? 'true' : 'false',
-                'aria-label': tr('widgetMini'),
-                onClick: () => {
-                  const nextMini = !store.miniCapsule
-                  store.set({ miniCapsule: nextMini })
-                  writeLocal(MINI_KEY, nextMini)
-                },
+                className: 'ocq-seg-btn',
+                role: 'radio',
+                'data-ui-mode': 'float',
+                'aria-checked': store.capsuleMode === 'float' ? 'true' : 'false',
+                onClick: () => setCapsuleMode('float'),
               },
-              h('span', { className: 'ocq-toggle-thumb' }),
+              tr('uiFloat'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'ocq-seg-btn',
+                role: 'radio',
+                'data-ui-mode': 'rail',
+                'aria-checked': store.capsuleMode === 'rail' ? 'true' : 'false',
+                onClick: () => setCapsuleMode('rail'),
+              },
+              tr('uiRail'),
             ),
           ),
-          h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('widgetMiniHint')),
         ),
+        h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('uiModeHint')),
+        store.capsuleMode === 'rail'
+          ? h(
+              'div',
+              { className: 'ocq-spot' },
+              h(
+                'div',
+                { className: 'ocq-row', style: { padding: 0 } },
+                h(
+                  'span',
+                  { className: 'ocq-row-label', style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } },
+                  tr('railWindows'),
+                ),
+              ),
+              ...RAIL_KEYS.map((key) => {
+                const on = store.railWindows.includes(key)
+                const last = on && store.railWindows.length <= 1
+                const label = key === 'rolling' ? tr('fiveHour') : key === 'weekly' ? tr('weekly') : tr('monthly')
+                return h(
+                  'div',
+                  { className: 'ocq-row', style: { padding: '2px 0' }, key },
+                  h('span', { className: 'ocq-row-label' }, label),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'ocq-toggle',
+                      role: 'switch',
+                      'data-window-toggle': key,
+                      'aria-checked': on ? 'true' : 'false',
+                      'aria-disabled': last ? 'true' : 'false',
+                      'aria-label': `${tr('railWindows')}: ${label}`,
+                      onClick: () => toggleRailWindow(key),
+                    },
+                    h('span', { className: 'ocq-toggle-thumb' }),
+                  ),
+                )
+              }),
+              h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('railWindowsHint')),
+              h('div', { className: 'ocq-note', style: { marginTop: 4 } }, tr('railHint')),
+            )
+          : h(
+              'div',
+              { className: 'ocq-spot' },
+              h(
+                'div',
+                { className: 'ocq-row', style: { padding: 0 } },
+                h('span', { className: 'ocq-row-label', style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' } }, tr('widgetMini')),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'ocq-toggle',
+                    role: 'switch',
+                    'data-mini-toggle': '1',
+                    'aria-checked': store.miniCapsule ? 'true' : 'false',
+                    'aria-label': tr('widgetMini'),
+                    onClick: () => {
+                      const nextMini = !store.miniCapsule
+                      store.set({ miniCapsule: nextMini })
+                      writeLocal(MINI_KEY, nextMini)
+                    },
+                  },
+                  h('span', { className: 'ocq-toggle-thumb' }),
+                ),
+              ),
+              h('div', { className: 'ocq-note', style: { marginTop: 6 } }, tr('widgetMiniHint')),
+            ),
         h(
           'div',
           { style: { marginTop: 14, borderTop: '1px solid var(--dsw-alias-border-l1)', paddingTop: 12 } },
@@ -1408,8 +1592,10 @@ window.__ModuleLoader__.load({
       }
 
       if (store.widgetHidden) return null
+      const railMode = store.capsuleMode === 'rail'
       const position = store.position
-      if (!position) return null
+      // 右侧胶囊固定在窗体右边，不需要拖动位置；浮窗仍然要等位置就绪。
+      if (!railMode && !position) return null
 
       const report = store.report
       const severity = severityFor(report)
@@ -1417,6 +1603,18 @@ window.__ModuleLoader__.load({
         ...gauge,
         time: elapsedOf(gauge.data, now, gauge.windowMs),
       }))
+      // 右侧胶囊按用户勾选顺序渲染；没有数据的窗口保留占位项，
+      // 颜色只由当前可见窗口决定（隐藏窗口再高也不影响）。
+      const railGauges = RAIL_KEYS.filter((key) => store.railWindows.includes(key)).map((key) => {
+        return gauges.find((gauge) => gauge.key === key) || { key, tag: RAIL_TAGS[key], data: null, time: null }
+      })
+      const railSeverity = (() => {
+        const values = railGauges
+          .filter((gauge) => gauge.data)
+          .map((gauge) => gauge.data.percent)
+          .filter((value) => typeof value === 'number' && Number.isFinite(value))
+        return values.length ? toneName(Math.max(...values)) : 'ok'
+      })()
 
       // Compact mode: the usage bars and nothing else. No label on the left,
       // no percentage on the right — read at a glance, numbers in the popover.
@@ -1510,6 +1708,14 @@ window.__ModuleLoader__.load({
         if (!store.popoverOpen || !capsule.current) return null
         const box = capsule.current.getBoundingClientRect()
         const width = 320
+        if (railMode) {
+          // 右侧胶囊的面板放在胶囊左边。垂直方向用 top:50% + translateY(-50%)
+          // 精确居中（与同样垂直居中的胶囊对齐）；比按估算高度算 bottom 更稳，
+          // 因为面板实际高度随内容/视口变化，估算值偏大时会被看出上移甚至越界。
+          let left = box.left - width - 8
+          if (left < 8) left = Math.max(8, window.innerWidth - width - 8)
+          return { left }
+        }
         let left = box.left
         if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8
         left = Math.max(8, left)
@@ -1522,7 +1728,65 @@ window.__ModuleLoader__.load({
       const tree = h(
         React.Fragment,
         null,
-        h(
+        railMode
+          ? h(
+              'div',
+              {
+                ref: capsule,
+                className: 'ocq-rail',
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': tr('railAria'),
+                title: tr('railHint'),
+                'data-severity': railSeverity,
+                'data-mode': 'rail',
+                onClick: () => togglePopover(),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    togglePopover()
+                  }
+                },
+              },
+              h('span', { className: 'ocq-rail-mark' }, h(Icon, { size: 18 })),
+              h('span', { className: 'ocq-rail-sep', 'aria-hidden': 'true' }),
+              h(
+                'span',
+                { className: 'ocq-rail-bars' },
+                ...railGauges.map((gauge) => {
+                  const hasData = !!gauge.data
+                  const percent = hasData ? gauge.data.percent || 0 : null
+                  // 进度条始终竖直：轨道是一根细长竖柱，填充从底部按已用比例向上长，
+                  // 时间刻度是轨道上的一条水平细线（bottom 百分比）。三条上下堆叠。
+                  return h(
+                    'span',
+                    { key: gauge.key, className: 'ocq-rail-item', 'data-window': gauge.key },
+                    // 每项从上到下：百分比（醒目）→ 竖向进度条 → 窗口标签（5H / W / M）。
+                    h('span', { className: 'ocq-rail-pct' }, hasData ? `${Math.round(percent)}%` : '—'),
+                    h(
+                      'span',
+                      { className: `ocq-rail-track${hasData ? '' : ' ocq-skel'}` },
+                      hasData
+                        ? h('span', {
+                            className: 'ocq-rail-fill',
+                            'data-tone': toneName(percent),
+                            style: { height: fillWidth(percent, 4), background: fillColor(percent) },
+                          })
+                        : null,
+                      hasData && gauge.time !== null && gauge.time !== undefined
+                        ? h('span', {
+                            className: 'ocq-rail-time',
+                            'data-ahead': (percent || 0) - gauge.time > 1 ? '1' : '0',
+                            style: { bottom: `${gauge.time}%` },
+                          })
+                        : null,
+                    ),
+                    h('span', { className: 'ocq-rail-tag' }, gauge.tag),
+                  )
+                }),
+              ),
+            )
+          : h(
           'div',
           {
             ref: capsule,
@@ -1568,7 +1832,15 @@ window.__ModuleLoader__.load({
               h('div', { style: { position: 'fixed', inset: 0, zIndex: Z_BACKDROP }, onClick: closePopover, 'aria-hidden': 'true' }),
               h(
                 'div',
-                { className: 'ocq-pop', style: { left: popPos.left, bottom: popPos.bottom }, role: 'dialog', 'aria-label': tr('title') },
+                {
+                  className: 'ocq-pop',
+                  'data-rail': railMode ? '1' : '0',
+                  style: railMode
+                    ? { left: popPos.left, top: '50%', transform: 'translateY(-50%)' }
+                    : { left: popPos.left, bottom: popPos.bottom },
+                  role: 'dialog',
+                  'aria-label': tr('title'),
+                },
                 h(
                   'div',
                   { className: 'ocq-pop-head' },
@@ -1592,7 +1864,9 @@ window.__ModuleLoader__.load({
                       : h(ReportCards, { tr, compact: true }),
                 // One-line pointer to the mini capsule. It retires itself once
                 // mini mode is on, and the user can dismiss it for good.
-                store.miniCapsule || store.miniTipDismissed
+                // 迷你胶囊是桌面浮窗才有的形态：右侧吸附时不给这个提示，
+                // 否则会把用户引向一个 rail 模式下并不存在的开关。
+                railMode || store.miniCapsule || store.miniTipDismissed
                   ? null
                   : h(
                       'div',
