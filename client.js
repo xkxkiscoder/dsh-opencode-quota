@@ -32,6 +32,12 @@ window.__ModuleLoader__.load({
     const Z_FLOAT = 2147483000
     const Z_BACKDROP = Z_FLOAT - 1
     const Z_POP = Z_FLOAT + 1
+    // 详情面板的固定高度（px）：与两个来源里最高的那页（用量 + 计费周期卡，
+    // 自然高度约 431px）匹配，不再留出底部空白；视口太矮时按 70vh 收缩并滚动。
+    const POPOVER_HEIGHT = 436
+    // 首次使用且浮窗未开迷你模式时，面板底部还会多一行「迷你胶囊」提示；
+    // 只有这种情况把外框增高 38px，避免提示被压进滚动区。
+    const POPOVER_TIP_HEIGHT = 474
 
     const NS = 'opencode-quota'
     const REPORT = '/dsh-opencode/api/report'
@@ -614,7 +620,7 @@ window.__ModuleLoader__.load({
 
       /* ---- popover: deeper glass shell ---- */
       /* 固定的弹层面板：切换来源时外框尺寸完全不变，只有内部这一页滑动切换。 */
-      .ocq-pop{position:fixed;z-index:${Z_POP};box-sizing:border-box;width:320px;height:min(70vh,480px);overflow:hidden;
+      .ocq-pop{position:fixed;z-index:${Z_POP};box-sizing:border-box;width:320px;height:min(70vh,${POPOVER_HEIGHT}px);overflow:hidden;
         display:flex;flex-direction:column;gap:9px;
         background:var(--dsw-alias-bg-overlay);
         background:
@@ -633,6 +639,7 @@ window.__ModuleLoader__.load({
         padding:12px 13px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px}
       .ocq-pop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
         background:radial-gradient(130% 70% at 14% 0%, rgba(255,255,255,.18), rgba(255,255,255,0) 60%)}
+      .ocq-pop[data-tip="1"]{height:min(70vh,${POPOVER_TIP_HEIGHT}px)}
       /* 右侧吸附的面板用 border-box 保证 width:320px 是包络宽度，弹层与胶囊之间才留得住 8px 间隙 */
       .ocq-pop[data-rail="1"]{box-sizing:border-box;transform-origin:right center;
         animation:ocq-pop-drop-rail .46s cubic-bezier(.22,1.28,.36,1) both}
@@ -2267,6 +2274,9 @@ window.__ModuleLoader__.load({
       // 右侧吸附胶囊默认收起成细条；“展开”只在鼠标划入、键盘聚焦或面板打开时发生，
       // 不落盘（每次进入页面都从收起态开始）。
       const railOpenState = railOpen || store.popoverOpen
+      // 迷你胶囊提示只在桌面浮窗、未开迷你、未点过关闭时出现。
+      const tipVisible = !railMode && !store.miniCapsule && !store.miniTipDismissed
+      const popHeight = tipVisible ? POPOVER_TIP_HEIGHT : POPOVER_HEIGHT
       const popPos = (() => {
         if (!store.popoverOpen || !capsule.current) return null
         const box = capsule.current.getBoundingClientRect()
@@ -2274,7 +2284,7 @@ window.__ModuleLoader__.load({
         if (railMode) {
           // 右侧胶囊的面板放在胶囊左边。垂直方向用 top:50% + translateY(-50%)
           // 精确居中（与同样垂直居中的胶囊对齐）；面板高度固定为
-          // min(70vh, 480px)，不会再随来源页内容变化。
+          // min(70vh, POPOVER_HEIGHT)（带首次提示时 +38px），不会再随来源页内容变化。
           let left = box.left - width - 8
           if (left < 8) left = Math.max(8, window.innerWidth - width - 8)
           return { left }
@@ -2283,8 +2293,8 @@ window.__ModuleLoader__.load({
         if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8
         left = Math.max(8, left)
         let top = box.top - 8
-        // 与 .ocq-pop 的固定高度保持一致，避免面板增高后顶部越界。
-        const estimated = Math.min(480, Math.round(window.innerHeight * 0.7))
+        // 与 .ocq-pop 的固定高度保持一致，避免面板越界。
+        const estimated = Math.min(popHeight, Math.round(window.innerHeight * 0.7))
         if (top - estimated < 8) top = Math.min(window.innerHeight - 8, box.bottom + 8 + estimated)
         return { left, bottom: Math.max(8, window.innerHeight - top) }
       })()
@@ -2443,6 +2453,7 @@ window.__ModuleLoader__.load({
                   className: 'ocq-pop',
                   'data-rail': railMode ? '1' : '0',
                   'data-source': source,
+                  'data-tip': tipVisible ? '1' : '0',
                   style: railMode
                     ? { left: popPos.left, top: '50%', transform: 'translateY(-50%)' }
                     : { left: popPos.left, bottom: popPos.bottom },
@@ -2484,7 +2495,7 @@ window.__ModuleLoader__.load({
                     // mini mode is on, and the user can dismiss it for good.
                     // 迷你胶囊是桌面浮窗才有的形态：右侧吸附时不给这个提示，
                     // 否则会把用户引向一个 rail 模式下并不存在的开关。
-                    railMode || store.miniCapsule || store.miniTipDismissed
+                    !tipVisible
                       ? null
                       : h(
                           'div',

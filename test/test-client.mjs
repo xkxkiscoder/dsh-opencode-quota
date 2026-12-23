@@ -527,6 +527,9 @@ await new Promise((resolve) => setTimeout(resolve, 60))
 const popTree = paint(floating)
 const popText = collectText(popTree)
 console.log('popover text:', popText)
+if (findNodes(popTree, (node) => node.props && node.props.className === 'ocq-pop')[0].props['data-tip'] !== '1') {
+  throw new Error('popover should reserve extra room while the first-run mini tip is visible')
+}
 for (const expected of ['在控制台打开', '用量窗口', '每月']) {
   if (!popText.includes(expected)) throw new Error(`popover is missing ${expected}`)
 }
@@ -1131,10 +1134,12 @@ const popPage = findNodes(popBody, (node) => node.props && node.props.className 
 if (!popPage) throw new Error('popover body should wrap the source content in a sliding page')
 if (popPage.props.key !== 'commandcode' || popPage.props['data-source'] !== 'commandcode') throw new Error('popover page is not keyed by the active source')
 if (shapedPop.props['data-source'] !== 'commandcode') throw new Error('popover should expose its active source')
+if (shapedPop.props['data-tip'] !== '0') throw new Error('dismissed mini tip should let the popover shrink to the compact fixed height')
 if (!findNodes(shapedPop, (node) => node.props && node.props.className === 'ocq-pop-id')[0]) throw new Error('popover identity block is missing')
 const fixedCss = created[0].textContent || ''
 for (const needle of [
-  'height:min(70vh,480px);overflow:hidden',
+  'height:min(70vh,436px);overflow:hidden',
+  '.ocq-pop[data-tip="1"]{height:min(70vh,474px)}',
   '.ocq-pop-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto',
   '.ocq-pop-page{',
   '@keyframes ocq-pop-page-in{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}',
