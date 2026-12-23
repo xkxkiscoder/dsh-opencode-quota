@@ -1712,9 +1712,6 @@ window.__ModuleLoader__.load({
       const tab = store.settingsTab || 'usage'
       const setTab = (next) => {
         store.set({ settingsTab: next })
-        // The Query tab shows the Command Code plan card even while OpenCode
-        // is the active source, so make sure its report has been fetched.
-        if (next === 'query' && !store.bySource.commandcode.report && !store.bySource.commandcode.loading) loadReport(false, 'commandcode')
       }
       const tabs = [
         ['usage', tr('settingsTabUsage')],
@@ -1911,6 +1908,33 @@ window.__ModuleLoader__.load({
         ),
       )
 
+      // 数据来源选择器：查询页与用量页共用同一份，切换后立即刷新该页数字。
+      const sourcePicker = h(
+        'div',
+        { className: 'ocq-card' },
+        h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('querySources'))),
+        h(
+          'div',
+          { className: 'ocq-seg', role: 'radiogroup', 'aria-label': tr('querySources') },
+          ...SOURCE_IDS.map((id) =>
+            h(
+              'button',
+              {
+                key: id,
+                type: 'button',
+                className: 'ocq-seg-btn',
+                role: 'radio',
+                'data-source-pick': id,
+                'aria-checked': source === id ? 'true' : 'false',
+                onClick: () => setSource(id),
+              },
+              id === 'commandcode' ? tr('sourceCommandCode') : tr('sourceOpenCode'),
+            ),
+          ),
+        ),
+        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('querySourceHint')),
+      )
+
       const headerCard = h(
         'div',
         { className: 'ocq-card' },
@@ -1939,6 +1963,7 @@ window.__ModuleLoader__.load({
       const usageTab = h(
         React.Fragment,
         null,
+        sourcePicker,
         headerCard,
         !report && store.loading
           ? h('div', { className: 'ocq-state' }, h('div', { className: 'ocq-spin' }), cc ? tr('ccLoading') : tr('loading'))
@@ -1965,39 +1990,12 @@ window.__ModuleLoader__.load({
 
       const uiTab = h(React.Fragment, null, widgetCard)
 
-      const sourcePicker = h(
-        'div',
-        { className: 'ocq-card' },
-        h('div', { className: 'ocq-card-head' }, h('div', { className: 'ocq-card-title' }, tr('querySources'))),
-        h(
-          'div',
-          { className: 'ocq-seg', role: 'radiogroup', 'aria-label': tr('querySources') },
-          ...SOURCE_IDS.map((id) =>
-            h(
-              'button',
-              {
-                key: id,
-                type: 'button',
-                className: 'ocq-seg-btn',
-                role: 'radio',
-                'data-source-pick': id,
-                'aria-checked': source === id ? 'true' : 'false',
-                onClick: () => setSource(id),
-              },
-              id === 'commandcode' ? tr('sourceCommandCode') : tr('sourceOpenCode'),
-            ),
-          ),
-        ),
-        h('div', { className: 'ocq-note', style: { marginTop: 8 } }, tr('querySourceHint')),
-      )
-
       const queryTab = h(
         React.Fragment,
         null,
         sourcePicker,
         h(KeyCard, { tr, source: 'opencode' }),
         h(KeyCard, { tr, source: 'commandcode' }),
-        h(PlanCard, { tr }),
       )
 
       return h(

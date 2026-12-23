@@ -334,6 +334,13 @@ for (const id of ['usage', 'ui', 'query']) {
 if (settingsTabButton(settingsTree, 'usage').props['aria-selected'] !== 'true') throw new Error('usage tab should be selected by default')
 if (settingsText.includes('自动刷新间隔')) throw new Error('interface settings should not render on the usage tab')
 if (settingsText.includes('API key')) throw new Error('query settings should not render on the usage tab')
+// The Usage tab carries the same source picker as the Query tab, so the
+// provider can be switched without leaving the numbers.
+const usagePicks = findNodes(settingsTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
+if (usagePicks.length !== 2) throw new Error(`Usage tab should render two source pickers, got ${usagePicks.length}`)
+if (usagePicks[0].props['aria-checked'] !== 'true' || usagePicks[1].props['aria-checked'] !== 'false') throw new Error('OpenCode should be the active source pick on the Usage tab')
+if (usagePicks[0].props.role !== 'radio' || usagePicks[0].props.className !== 'ocq-seg-btn') throw new Error('Usage tab source picker should reuse the Query tab segmented control')
+if (!settingsText.includes('数据来源')) throw new Error('Usage tab is missing the source picker title')
 // The same bar carries usage and cycle time: an elapsed band plus a tick at
 // the elapsed fraction, on the budget bar and both period bars.
 const timeTicks = findNodes(settingsTree, (node) => node.props && node.props.className === 'ocq-bar-time')
@@ -1164,9 +1171,12 @@ if (collectText(ccUsage).includes('额度')) throw new Error('Command Code usage
 settingsTabButton(paint(dotSettings), 'query').props.onClick()
 const queryTree = paint(dotSettings)
 const queryText = collectText(queryTree)
-for (const expected of ['数据来源', 'OpenCode', 'Command Code', 'API key · OpenCode', 'API key · Command Code', '套餐']) {
+for (const expected of ['数据来源', 'OpenCode', 'Command Code', 'API key · OpenCode', 'API key · Command Code']) {
   if (!queryText.includes(expected)) throw new Error(`Query tab is missing ${expected}`)
 }
+// 套餐档位只在用量页（Command Code 来源）出现，查询页不再有这一项配置。
+if (queryText.includes('套餐')) throw new Error('Query tab should no longer render the Command Code plan card')
+if (findNodes(queryTree, (node) => node.tag === 'select').length) throw new Error('Query tab should not render any select control')
 const keyCards = findNodes(queryTree, (node) => node.props && node.props['data-key-card'])
 if (keyCards.length !== 2) throw new Error(`Query tab should render two key cards, got ${keyCards.length}`)
 const sourcePicks = findNodes(queryTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
@@ -1188,6 +1198,40 @@ await new Promise((resolve) => setTimeout(resolve, 60))
 if (!requests.some((entry) => entry.method === 'POST' && entry.url.includes('/api/commandcode/key'))) {
   throw new Error('saving the Command Code key did not POST to its key route')
 }
+
+// Switching provider from the Usage tab itself: the picker persists the
+// source, the numbers swap to Command Code, and the plan card lives there.
+settingsTabButton(paint(dotSettings), 'usage').props.onClick()
+let usageSwitchTree = paint(dotSettings)
+const usageSwitchPicks = findNodes(usageSwitchTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
+if (usageSwitchPicks.length !== 2) throw new Error('Usage tab lost its source picker')
+if (usageSwitchPicks[0].props['aria-checked'] !== 'true') throw new Error('OpenCode should be active before switching from the Usage tab')
+usageSwitchPicks[1].props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 80))
+if (storage.get('ocq.source') !== '"commandcode"') throw new Error('Usage tab source picker did not persist Command Code')
+usageSwitchTree = paint(dotSettings)
+const usageSwitchText = collectText(usageSwitchTree)
+for (const expected of ['Command Code', '5 小时', '每周', '每月', '本计费周期', '套餐']) {
+  if (!usageSwitchText.includes(expected)) throw new Error(`Usage tab after switching to Command Code is missing ${expected}`)
+}
+const usageSwitchPicks2 = findNodes(usageSwitchTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
+if (usageSwitchPicks2[1].props['aria-checked'] !== 'true') throw new Error('Command Code pick should be active on the Usage tab after switching')
+const usagePlanSelect = findNodes(usageSwitchTree, (node) => node.tag === 'select' && node.props && node.props.className === 'ocq-input')[0]
+if (!usagePlanSelect) throw new Error('Command Code plan selector should be on the Usage tab')
+if (usagePlanSelect.props.value !== '') throw new Error('plan selector should start on auto-detect')
+usagePlanSelect.props.onChange({ target: { value: 'individual-max' } })
+await new Promise((resolve) => setTimeout(resolve, 60))
+if (storage.get('ocq.cc.plan') !== '"individual-max"') throw new Error('plan selector did not persist the override')
+if (!requests.some((entry) => entry.url.includes('/api/commandcode/report') && entry.url.includes('plan=individual-max'))) {
+  throw new Error('changing the plan did not refetch the Command Code report with the override')
+}
+// Back to OpenCode from the Usage tab, then confirm the Query tab has no plan card.
+findNodes(paint(dotSettings), (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])[0].props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 60))
+settingsTabButton(paint(dotSettings), 'query').props.onClick()
+const queryTree3 = paint(dotSettings)
+if (collectText(queryTree3).includes('套餐')) throw new Error('Query tab should not render the plan card anymore')
+if (findNodes(queryTree3, (node) => node.tag === 'select').length) throw new Error('Query tab should not render the plan selector anymore')
 
 if (errors.length > 0) throw new Error(`render errors: ${errors.map((error) => error.message).join('; ')}`)
 console.log('fetch calls:', fetchCalls)
