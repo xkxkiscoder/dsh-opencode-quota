@@ -851,15 +851,18 @@ export function apply(ctx, rawConfig) {
   const loadReport = async (force) => {
     const now = Date.now()
     if (!force && cache.report && now - cache.at < cacheMs) return cache.report
-    if (inflight) return inflight
-    inflight = buildReport(ctx, config)
-      .then((report) => {
-        if (report.ok) cache = { at: Date.now(), report }
-        return report
-      })
-      .finally(() => {
-        inflight = null
-      })
+    if (!inflight) {
+      inflight = buildReport(ctx, config)
+        .then((report) => {
+          if (report.ok) cache = { at: Date.now(), report }
+          return report
+        })
+        .finally(() => {
+          inflight = null
+        })
+    }
+    // 缓存过期时先把旧报表交出去、后台继续刷新，避免打开页面时被上游拖住。
+    if (!force && cache.report) return { ...cache.report, stale: true }
     return inflight
   }
 
@@ -874,17 +877,20 @@ export function apply(ctx, rawConfig) {
     const override = plan || ''
     const now = Date.now()
     if (!force && ccCache.report && ccCache.plan === override && now - ccCache.at < ccCacheMs) return ccCache.report
-    if (ccInflight.promise && ccInflight.plan === override) return ccInflight.promise
-    const promise = ccBuildReport(ctx, config, override)
-      .then((report) => {
-        if (report.ok) ccCache = { at: Date.now(), report, plan: override }
-        return report
-      })
-      .finally(() => {
-        if (ccInflight.promise === promise) ccInflight = { plan: null, promise: null }
-      })
-    ccInflight = { plan: override, promise }
-    return promise
+    if (!(ccInflight.promise && ccInflight.plan === override)) {
+      const promise = ccBuildReport(ctx, config, override)
+        .then((report) => {
+          if (report.ok) ccCache = { at: Date.now(), report, plan: override }
+          return report
+        })
+        .finally(() => {
+          if (ccInflight.promise === promise) ccInflight = { plan: null, promise: null }
+        })
+      ccInflight = { plan: override, promise }
+    }
+    // 同上：同一套餐档位的旧报表先返回，后台刷新。
+    if (!force && ccCache.report && ccCache.plan === override) return { ...ccCache.report, stale: true }
+    return ccInflight.promise
   }
 
   const gateOf = () => {

@@ -154,6 +154,9 @@ const sampleCcKey = {
 let fetchCalls = 0
 let reportMode = 'no-key'
 let ccMode = 'report'
+let staleOnce = false
+let holdNextReport = false
+let releaseReport = null
 const requests = []
 globalThis.fetch = async (url, options) => {
   fetchCalls += 1
@@ -162,10 +165,22 @@ globalThis.fetch = async (url, options) => {
   if (target.includes('/api/commandcode/key')) return { ok: true, status: 200, json: async () => sampleCcKey }
   if (target.includes('/api/commandcode/report')) {
     if (ccMode === 'no-key') return { ok: true, status: 200, json: async () => ({ ok: false, code: 'no-key', error: 'no key' }) }
+    if (staleOnce) {
+      staleOnce = false
+      return { ok: true, status: 200, json: async () => ({ ...sampleCcReport, stale: true }) }
+    }
     return { ok: true, status: 200, json: async () => sampleCcReport }
   }
   if (target.includes('/api/key')) return { ok: true, status: 200, json: async () => sampleKey }
   if (reportMode === 'no-key') return { ok: true, status: 200, json: async () => ({ ok: false, code: 'no-key', error: 'no key' }) }
+  if (holdNextReport) {
+    holdNextReport = false
+    await new Promise((resolve) => { releaseReport = resolve })
+  }
+  if (staleOnce) {
+    staleOnce = false
+    return { ok: true, status: 200, json: async () => ({ ...sampleReport, stale: true }) }
+  }
   return { ok: true, status: 200, json: async () => sampleReport }
 }
 
@@ -317,6 +332,7 @@ savedCapsule.props.onPointerUp(clickEvent)
 await new Promise((resolve) => setTimeout(resolve, 30))
 
 // Settings page: mount, let the effects' fetches settle, repaint.
+const beforeSettingsMount = requests.length
 paint(settings)
 await new Promise((resolve) => setTimeout(resolve, 60))
 const settingsTree = paint(settings)
@@ -1171,24 +1187,21 @@ const ccBarPercents = ccBars.map((bar) => {
 if (ccBarPercents.join(',') !== '50%,33.3%,30%') throw new Error(`Command Code bar widths are ${ccBarPercents.join(',')}`)
 if (collectText(ccUsage).includes('额度')) throw new Error('Command Code usage tab should not render a separate credits card')
 
-// Settings: the Query tab holds both key cards and the source picker.
+// Settings: the Query tab holds both key cards only (the source picker lives on Usage).
 settingsTabButton(paint(dotSettings), 'query').props.onClick()
 const queryTree = paint(dotSettings)
 const queryText = collectText(queryTree)
-for (const expected of ['数据来源', 'OpenCode', 'Command Code', 'API key · OpenCode', 'API key · Command Code']) {
+for (const expected of ['OpenCode', 'Command Code', 'API key · OpenCode', 'API key · Command Code']) {
   if (!queryText.includes(expected)) throw new Error(`Query tab is missing ${expected}`)
 }
+if (queryText.includes('数据来源')) throw new Error('Query tab should no longer render the source picker')
 // 套餐档位只在用量页（Command Code 来源）出现，查询页不再有这一项配置。
 if (queryText.includes('套餐')) throw new Error('Query tab should no longer render the Command Code plan card')
 if (findNodes(queryTree, (node) => node.tag === 'select').length) throw new Error('Query tab should not render any select control')
 const keyCards = findNodes(queryTree, (node) => node.props && node.props['data-key-card'])
 if (keyCards.length !== 2) throw new Error(`Query tab should render two key cards, got ${keyCards.length}`)
 const sourcePicks = findNodes(queryTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
-if (sourcePicks.length !== 2) throw new Error('Query tab should render two source pickers')
-if (sourcePicks[1].props['aria-checked'] !== 'true') throw new Error('Command Code should be the active source pick')
-sourcePicks[0].props.onClick()
-await new Promise((resolve) => setTimeout(resolve, 40))
-if (storage.get('ocq.source') !== '"opencode"') throw new Error('source picker did not persist OpenCode')
+if (sourcePicks.length !== 0) throw new Error(`Query tab should not render source pickers, got ${sourcePicks.length}`)
 const ccKeyInput = findNodes(queryTree, (node) => node.tag === 'input' && node.props && node.props.className === 'ocq-input' && String(node.props.placeholder).includes('Command Code'))[0]
 if (!ccKeyInput) throw new Error('Command Code key input missing')
 const ccKeyCard = findNodes(queryTree, (node) => node.props && node.props['data-key-card'] === 'commandcode')[0]
@@ -1209,8 +1222,15 @@ settingsTabButton(paint(dotSettings), 'usage').props.onClick()
 let usageSwitchTree = paint(dotSettings)
 const usageSwitchPicks = findNodes(usageSwitchTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
 if (usageSwitchPicks.length !== 2) throw new Error('Usage tab lost its source picker')
-if (usageSwitchPicks[0].props['aria-checked'] !== 'true') throw new Error('OpenCode should be active before switching from the Usage tab')
-usageSwitchPicks[1].props.onClick()
+// 查询页已不再提供来源切换，当前来源仍是之前点圆点切到的 Command Code；先在用量页切回 OpenCode。
+if (usageSwitchPicks[1].props['aria-checked'] !== 'true') throw new Error('Command Code should still be active after leaving the Query tab')
+usageSwitchPicks[0].props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 80))
+if (storage.get('ocq.source') !== '"opencode"') throw new Error('Usage tab source picker did not persist OpenCode')
+usageSwitchTree = paint(dotSettings)
+const usageSwitchPicksOpen = findNodes(usageSwitchTree, (node) => node.tag === 'button' && node.props && node.props['data-source-pick'])
+if (usageSwitchPicksOpen[0].props['aria-checked'] !== 'true') throw new Error('OpenCode should be active after switching back from the Usage tab')
+usageSwitchPicksOpen[1].props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 80))
 if (storage.get('ocq.source') !== '"commandcode"') throw new Error('Usage tab source picker did not persist Command Code')
 usageSwitchTree = paint(dotSettings)
@@ -1236,6 +1256,65 @@ settingsTabButton(paint(dotSettings), 'query').props.onClick()
 const queryTree3 = paint(dotSettings)
 if (collectText(queryTree3).includes('套餐')) throw new Error('Query tab should not render the plan card anymore')
 if (findNodes(queryTree3, (node) => node.tag === 'select').length) throw new Error('Query tab should not render the plan selector anymore')
+
+// ---- 加载体验：已有数据时先展示旧报表，后台刷新不阻塞观察 ----
+// 1) 打开设置页不再强制绕过 Host 缓存（不带 refresh=1）。
+const settingsMountCalls = requests.slice(beforeSettingsMount).filter((entry) => entry.url.includes('/dsh-opencode/api/report'))
+if (settingsMountCalls.some((entry) => entry.url.includes('refresh=1'))) {
+  throw new Error('mounting Settings should not force a refresh that bypasses the Host cache')
+}
+// 2) 打开浮层面板同样不再强制刷新。
+const beforeOpen = requests.length
+const openTree = paint(dotFloating)
+const openCapsule = findNodes(openTree, (node) => node.props && node.props.className === 'ocq-float')[0]
+openCapsule.props.onPointerDown(clickEvent)
+openCapsule.props.onPointerUp(clickEvent)
+await new Promise((resolve) => setTimeout(resolve, 60))
+const openCalls = requests.slice(beforeOpen).filter((entry) => entry.url.includes('/report'))
+if (openCalls.some((entry) => entry.url.includes('refresh=1'))) {
+  throw new Error('opening the popover should not force a refresh')
+}
+// 3) 新会话（store 为空）首次取数时 Host 返回 stale 报表：立即展示旧数据，并在后台跟取到新数据。
+storage.set('ocq.source', '"opencode"')
+instances.clear()
+await import(new URL('../client.js?reload=10', import.meta.url).href)
+const staleRegs = []
+loaded.factory((name) => {
+  if (name === 'react') return React
+  if (name === 'react-dom') return ReactDOM
+  throw new Error(`unexpected require(${name})`)
+}).apply({
+  ...ctx,
+  slots: {
+    inject(_key, callback) { callback() },
+    register(options, component) { staleRegs.push({ options, component }) },
+  },
+})
+const staleSettings = staleRegs.find((entry) => entry.options.name === 'settings.section').component
+staleOnce = true
+const staleBefore = requests.length
+paint(staleSettings)
+await new Promise((resolve) => setTimeout(resolve, 80))
+const staleTree = paint(staleSettings)
+if (!collectText(staleTree).includes('5 小时')) throw new Error('stale report should still render the usage windows')
+if (!collectText(staleTree).includes('2.3K')) throw new Error('stale report should keep showing the previous numbers')
+const staleCalls = requests.slice(staleBefore).filter((entry) => entry.url.includes('/dsh-opencode/api/report'))
+if (staleCalls.length < 1 || staleCalls.some((entry) => entry.url.includes('refresh=1'))) throw new Error(`first load should issue plain report requests, got ${JSON.stringify(staleCalls)}`)
+await new Promise((resolve) => setTimeout(resolve, 2700))
+const followUpCalls = requests.slice(staleBefore).filter((entry) => entry.url.includes('/dsh-opencode/api/report'))
+if (followUpCalls.length < 2) throw new Error('a stale report should schedule a background follow-up request')
+if (followUpCalls.some((entry) => entry.url.includes('refresh=1'))) throw new Error('the stale follow-up should not force a refresh')
+// 4) 刷新请求挂起时，旧数据仍然可见（不出现加载占位）。
+holdNextReport = true
+const refreshButton = findNodes(paint(staleSettings), (node) => node.tag === 'button' && collectText(node).trim() === '刷新')[0]
+if (!refreshButton) throw new Error('settings refresh button not found')
+refreshButton.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 60))
+const heldTree = paint(staleSettings)
+if (!collectText(heldTree).includes('5 小时')) throw new Error('a pending refresh should keep the previous numbers visible')
+if (findNodes(heldTree, (node) => node.props && node.props.className === 'ocq-spin').length) throw new Error('a pending refresh should not show the loading spinner over existing data')
+if (releaseReport) releaseReport()
+await new Promise((resolve) => setTimeout(resolve, 80))
 
 if (errors.length > 0) throw new Error(`render errors: ${errors.map((error) => error.message).join('; ')}`)
 console.log('fetch calls:', fetchCalls)

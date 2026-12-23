@@ -34,9 +34,11 @@ const goUsage = {
 }
 
 const calls = []
+let delayMs = 0
 globalThis.fetch = async (url) => {
   const target = String(url)
   calls.push(target)
+  if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs))
   if (target.includes('/api/v2/me')) return { ok: true, json: async () => me }
   if (target.includes('/api/v2/usage/export')) return { ok: true, text: async () => csv }
   if (target.includes('/inference/go/v1/usage')) return { ok: true, json: async () => goUsage }
@@ -83,6 +85,38 @@ const keyResponse = fakeResponse()
 keyRoute.handler({ method: 'GET', url: '/dsh-opencode/api/key', headers: {} }, keyResponse)
 await new Promise((resolve) => setTimeout(resolve, 20))
 if (!JSON.parse(keyResponse.body).configured) throw new Error('key status should be configured')
+
+// Stale-while-revalidate: once the cache has expired, a plain GET returns the
+// previous report immediately (stale: true) and refreshes in the background.
+delayMs = 120
+await new Promise((resolve) => setTimeout(resolve, 10))
+const staleResponse = fakeResponse()
+const staleStart = Date.now()
+reportRoute.handler({ method: 'GET', url: '/dsh-opencode/api/report', headers: {} }, staleResponse)
+await new Promise((resolve) => setTimeout(resolve, 30))
+const staleMs = Date.now() - staleStart
+const stale = JSON.parse(staleResponse.body)
+if (stale.ok !== true || stale.stale !== true) throw new Error(`expired cache should return a stale report, got ${staleResponse.body.slice(0, 120)}`)
+if (stale.summary.count !== 20) throw new Error('stale report lost its numbers')
+if (staleMs > 100) throw new Error(`stale report should return immediately, took ${staleMs}ms`)
+const callsAfterStale = calls.length
+await new Promise((resolve) => setTimeout(resolve, 250))
+if (calls.length <= callsAfterStale) throw new Error('stale report did not refresh in the background')
+const freshResponse = fakeResponse()
+reportRoute.handler({ method: 'GET', url: '/dsh-opencode/api/report', headers: {} }, freshResponse)
+await new Promise((resolve) => setTimeout(resolve, 30))
+const fresh = JSON.parse(freshResponse.body)
+if (fresh.ok !== true) throw new Error(`background refresh should replace the stale report, got ${freshResponse.body.slice(0, 120)}`)
+if (fresh.fetchedAt === stale.fetchedAt) throw new Error('background refresh did not update the cached report')
+if (fresh.summary.count !== 20) throw new Error('fresh report lost its numbers')
+// A forced refresh still waits for the upstream and never answers stale.
+delayMs = 0
+await new Promise((resolve) => setTimeout(resolve, 200))
+const forcedResponse = fakeResponse()
+reportRoute.handler({ method: 'GET', url: '/dsh-opencode/api/report?refresh=1', headers: {} }, forcedResponse)
+await new Promise((resolve) => setTimeout(resolve, 60))
+const forced = JSON.parse(forcedResponse.body)
+if (forced.ok !== true || forced.stale === true) throw new Error('forced refresh should return a fresh report')
 
 console.log('calls:', calls)
 console.log('host mock test passed')

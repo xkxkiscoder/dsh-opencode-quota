@@ -30,7 +30,7 @@ If you use OpenCode Go, you probably open the Console a few times a day to check
 
 This plugin moves that into DeepSeek Harness, and also folds in **Command Code** usage (same plugin, same capsule, switch any time):
 
-- **one Settings page with three tabs**: **Usage** (source picker, 5-hour / weekly / monthly usage, recent usage, per-model spend top 5, Command Code plan tier), **Interface** (show/hide, capsule style, rail window toggles, mini capsule, refresh interval), **Query** (source picker, both sources' API keys);
+- **one Settings page with three tabs**: **Usage** (source picker, 5-hour / weekly / monthly usage, recent usage, per-model spend top 5, Command Code plan tier), **Interface** (show/hide, capsule style, rail window toggles, mini capsule, refresh interval), **Query** (both sources' API keys);
 - **two data sources**: OpenCode and Command Code. **Click the logo on the capsule** to switch source, or **click the dots at the bottom of the panel** (the console link is on the right); the preference is saved in the browser;
 - **two capsule styles** (switch in **Settings → Interface**, takes effect immediately): the default **desktop floating** capsule is draggable, shows three progress bars for 5-hour / weekly / monthly usage with reset countdowns, and can switch to a compact (mini) mode; the **right-side docked** rail is a slim vertical capsule pinned inside the window's right edge that rests as a narrow strip showing only the three vertical usage columns, melting open on hover — it shows the three windows by default, each item is used %, a vertical progress column, and a window tag (5H / W / M), with the three columns stacked top to bottom rather than side by side, and per-window toggles in Settings (at least one stays on);
 - click the capsule for the full panel (the docked rail opens it to the left, melting in with the same droplet animation); no second login, no tab switching.
@@ -169,20 +169,22 @@ The panel summarizes the CSV export and the website can lag a few minutes; hit r
 Open **Settings → Interface** and turn "Show the floating widget" back on. This toggle applies to both the desktop floating capsule and the right-side docked rail.
 
 **Where did the settings go?**
-Settings now has three tabs: "Usage" (the numbers, source picker and Command Code plan), "Interface" (capsule style, rail windows, mini mode, refresh interval) and "Query" (both API keys). The source picker appears on both Usage and Query and takes effect immediately.
+Settings now has three tabs: "Usage" (the numbers, source picker and Command Code plan), "Interface" (capsule style, rail windows, mini mode, refresh interval) and "Query" (both API keys). The source picker lives only on Usage and takes effect immediately.
 
 **I see `Failed to load plugins` on startup.**
 A 1.0.2 issue (an undeclared client service); fixed in 1.0.4 — upgrade to the latest version.
 
 **Does it hammer the API?**
-It refreshes when you open the panel, every minute while it is open, and every 5 minutes by default in the background capsule (1–10 minutes, configurable in Settings); nothing runs while the page is hidden. Each refresh calls at most 3 OpenCode endpoints: `/api/v2/me`, `/api/v2/usage/export`, `/inference/go/v1/usage`.
+Opening the panel or the Settings page shows the data already on hand and refreshes in the background (without bypassing the Host cache); after that it refreshes every minute while open, and every 5 minutes by default in the background capsule (1–10 minutes, configurable in Settings); nothing runs while the page is hidden. Each refresh calls at most 3 OpenCode endpoints: `/api/v2/me`, `/api/v2/usage/export`, `/inference/go/v1/usage`.
+
+Once the Host cache (`cacheMs` / `commandCodeCacheMs`, 45 s by default) has expired, a plain GET returns the previous report immediately with `stale: true` and revalidates in the background; the client keeps showing the old numbers and fetches again a few seconds later to pick up the fresh report. Only the very first load (no report yet) shows a loading state; clicking Refresh or passing `?refresh=1` waits for the upstream result.
 
 **Is there a Chinese UI?**
 Yes. UI text follows the DSH language setting (Chinese and English are bundled), and this README has a [Chinese version](README.md).
 
 ## Configuration
 
-The capsule UI style (desktop floating / right-side docked), which windows the docked rail shows, the active source (`ocq.source`) and the Command Code plan override (`ocq.cc.plan`) are local browser preferences — switch them in **Settings → Interface / Usage / Query**. There is no profile config for them.
+The capsule UI style (desktop floating / right-side docked), which windows the docked rail shows, the active source (`ocq.source`) and the Command Code plan override (`ocq.cc.plan`) are local browser preferences — switch them in **Settings → Interface / Usage**. There is no profile config for them.
 
 The settings below are profile-level; you usually do not need to change them. To tune them, add to the profile's `cordis.patch.yml`:
 
@@ -194,7 +196,7 @@ The settings below are profile-level; you usually do not need to change them. To
     apiKeyEnv: OPENCODE_API_KEY
     apiBase: https://opencode.ai/console
     goApiBase: https://opencode.ai/inference/go
-    cacheMs: 45000             # background cache (opening the panel bypasses it)
+    cacheMs: 45000             # cache TTL; once expired the old report is returned while revalidating
     timeoutMs: 15000
     usageRange: '90d'          # export range: 7d / 30d / 90d
     # Command Code (second data source)

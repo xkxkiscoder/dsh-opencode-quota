@@ -872,10 +872,35 @@ window.__ModuleLoader__.load({
       return now
     }
 
-    async function loadReport(force, source) {
+    // Host 在缓存过期时会先返回旧报表（stale: true）并在后台刷新；这里隔一会儿
+    // 再取一次，把后台刷新的结果接上。最多跟几次，避免上游挂掉时无限轮询。
+    const staleTimers = new Map()
+    const staleAttempts = new Map()
+    const STALE_FOLLOW_UP_MS = 2500
+    const STALE_MAX_FOLLOW_UPS = 12
+    function scheduleStaleFollowUp(source) {
+      if (staleTimers.has(source)) return
+      const attempts = staleAttempts.get(source) || 0
+      if (attempts >= STALE_MAX_FOLLOW_UPS) return
+      staleAttempts.set(source, attempts + 1)
+      const timer = setTimeout(() => {
+        staleTimers.delete(source)
+        loadReport(false, source, { silent: true })
+      }, STALE_FOLLOW_UP_MS)
+      staleTimers.set(source, timer)
+    }
+
+    async function loadReport(force, source, options) {
       const target = source || store.source
       const state = store.bySource[target]
-      patchSource(target, force ? { refreshing: true, error: null } : { loading: state.report ? false : true, error: null })
+      // 已有报表时先展示旧数据、后台刷新，不阻塞观察；只有首次加载才显示加载态。
+      const silent = Boolean(options && options.silent)
+      if (!silent) {
+        // 每次新的（非后台跟取）加载都重新给一轮跟取预算。
+        staleAttempts.delete(target)
+        if (state.report) patchSource(target, force ? { refreshing: true, error: null } : { error: null })
+        else patchSource(target, { loading: true, refreshing: false, error: null })
+      }
       try {
         const params = new URLSearchParams()
         if (force) params.set('refresh', '1')
@@ -888,8 +913,20 @@ window.__ModuleLoader__.load({
         const body = await response.json().catch(() => null)
         if (!response.ok) throw new Error((body && body.error) || `HTTP ${response.status}`)
         if (!body || body.ok !== true) throw new Error(body && body.code === 'no-key' ? 'NO_KEY' : (body && body.error) || 'empty report')
+        if (body.stale === true) {
+          patchSource(target, { report: body, error: null, lastFetch: Date.parse(body.fetchedAt) || state.lastFetch, loading: false, refreshing: false })
+          scheduleStaleFollowUp(target)
+          return
+        }
+        staleAttempts.delete(target)
+        const pending = staleTimers.get(target)
+        if (pending) {
+          clearTimeout(pending)
+          staleTimers.delete(target)
+        }
         patchSource(target, { report: body, error: null, lastFetch: Date.now(), loading: false, refreshing: false })
       } catch (error) {
+        // 后台刷新失败时保留已有报表（不要把用户正在看的数据清掉），同时把错误显示出来。
         patchSource(target, { error: error && error.message ? error.message : String(error), loading: false, refreshing: false })
       }
     }
@@ -945,7 +982,7 @@ window.__ModuleLoader__.load({
       const open = !store.popoverOpen
       store.set({ popoverOpen: open })
       if (open) {
-        loadReport(true, store.source)
+        loadReport(false, store.source)
         if (!store.keyStatus) loadKeyStatus(store.source)
       }
     }
@@ -1663,7 +1700,7 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         loadKeyStatus('opencode')
         loadKeyStatus('commandcode')
-        loadReport(true, store.source)
+        loadReport(false, store.source)
         const timer = setInterval(() => {
           if (document.visibilityState === 'visible') loadReport(false, store.source)
         }, 60000)
@@ -1959,7 +1996,6 @@ window.__ModuleLoader__.load({
       const queryTab = h(
         React.Fragment,
         null,
-        sourcePicker,
         h(KeyCard, { tr, source: 'opencode' }),
         h(KeyCard, { tr, source: 'commandcode' }),
       )
