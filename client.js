@@ -145,7 +145,7 @@ window.__ModuleLoader__.load({
       uiModeHint: '切换后立即生效，两种形式共用同一份用量数据',
       railWindows: '胶囊显示窗口',
       railWindowsHint: '至少保留一项；只影响右侧胶囊，展开面板始终显示全部窗口',
-      railHint: '胶囊吸附在窗体右边框内，点击展开完整用量面板',
+      railHint: '悬停展开用量细条，点击打开完整用量面板',
       railAria: 'OpenCode 右侧用量胶囊',
       badgeNew: 'NEW',
       miniTip: '迷你胶囊：在 设置 → 浮窗 中开启',
@@ -241,7 +241,7 @@ window.__ModuleLoader__.load({
       uiModeHint: 'Applies immediately — both styles share the same usage data',
       railWindows: 'Windows on the rail',
       railWindowsHint: 'At least one stays on; affects the rail only — the expanded panel always lists every window',
-      railHint: 'Pinned to the right edge; click to open the full usage panel',
+      railHint: 'Hover to expand the usage strip; click to open the full usage panel',
       railAria: 'OpenCode usage rail',
       badgeNew: 'NEW',
       miniTip: 'Mini capsule: turn it on under Settings → floating widget',
@@ -456,8 +456,14 @@ window.__ModuleLoader__.load({
          only (no hard-coded white/black glass highlights).
          The usage bars always point straight up: each meter is a slender
          vertical column, and the bars themselves are stacked top to bottom
-         inside the narrow rail — never side by side. ---- */
+         inside the narrow rail — never side by side.
+         交互：默认收起成贴着右边框、只露出三条用量柱的细条（data-open="0"）；
+         鼠标划入 / 键盘聚焦 / 展开面板时变成完整胶囊（data-open="1"），
+         以“水滴融入”的方式从右边框舒展出来。 ---- */
       .ocq-rail{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:${Z_FLOAT};
+        transition:right .36s cubic-bezier(.34,1.56,.64,1), width .36s cubic-bezier(.34,1.56,.64,1),
+          padding .36s cubic-bezier(.34,1.56,.64,1), gap .36s cubic-bezier(.34,1.56,.64,1),
+          border-radius .36s cubic-bezier(.34,1.56,.64,1), box-shadow .36s ease, background .36s ease, border-color .36s ease;
         box-sizing:border-box;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
         padding:10px 6px;border-radius:999px;cursor:pointer;
         background:color-mix(in srgb, var(--dsw-alias-bg-overlay) 82%, transparent);
@@ -470,6 +476,14 @@ window.__ModuleLoader__.load({
         font-variant-numeric:tabular-nums;user-select:none}
       .ocq-rail:hover{background:color-mix(in srgb, var(--dsw-alias-bg-overlay) 92%, transparent)}
       .ocq-rail:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+      /* 收起态：右侧贴边框的细条，只露三条用量柱 */
+      .ocq-rail[data-open="0"]{right:0;width:26px;gap:0;padding:9px 0;border-radius:14px 0 0 14px;
+        border-right-color:transparent;box-shadow:-5px 0 16px color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent)}
+      /* 展开态：完整胶囊，回到距边框 10px 的位置 */
+      .ocq-rail[data-open="1"]{right:10px;width:44px;gap:8px;padding:10px 6px;border-radius:999px}
+      /* 悬停桥：展开后胶囊与右边框之间留了 10px 空隙；把热区补到窗口边缘，
+         鼠标停在这条缝里不会触发 mouseleave 导致反复收缩/展开。 */
+      .ocq-rail[data-open="1"]::before{content:"";position:absolute;top:-4px;bottom:-4px;right:-14px;width:16px}
       .ocq-rail[data-severity="warn"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,transparent);
         background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, var(--dsw-alias-bg-overlay))}
       .ocq-rail[data-severity="danger"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 65%,transparent);
@@ -492,6 +506,26 @@ window.__ModuleLoader__.load({
         background:linear-gradient(180deg, transparent, color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent), transparent);
         animation:ocq-rail-shimmer-y 1.2s ease-in-out infinite}
       @keyframes ocq-rail-shimmer-y{to{transform:translateY(100%)}}
+      /* 收起态（data-open="0"）：隐藏图标、分隔线、百分比与标签，只留三条竖向用量柱 */
+      .ocq-rail[data-open="0"] .ocq-rail-mark,
+      .ocq-rail[data-open="0"] .ocq-rail-sep,
+      .ocq-rail[data-open="0"] .ocq-rail-pct,
+      .ocq-rail[data-open="0"] .ocq-rail-tag{display:none}
+      .ocq-rail[data-open="0"] .ocq-rail-bars{gap:5px}
+      .ocq-rail[data-open="0"] .ocq-rail-item{gap:0}
+      .ocq-rail[data-open="0"] .ocq-rail-track{width:5px;height:32px}
+      /* 展开态：内容以延迟的“水珠渗出”淡入，避免宽度动画中文字被挤压 */
+      .ocq-rail[data-open="1"] .ocq-rail-mark{animation:ocq-rail-drop-in .3s .16s ease-out both}
+      .ocq-rail[data-open="1"] .ocq-rail-pct{animation:ocq-rail-drop-in .3s .2s ease-out both}
+      .ocq-rail[data-open="1"] .ocq-rail-tag{animation:ocq-rail-drop-in .3s .24s ease-out both}
+      .ocq-rail[data-open="1"] .ocq-rail-bars{animation:ocq-rail-stretch .38s cubic-bezier(.34,1.56,.64,1) both;transform-origin:right center}
+      @keyframes ocq-rail-drop-in{from{opacity:0;transform:scaleX(.35);filter:blur(2px)}to{opacity:1;transform:scaleX(1);filter:blur(0)}}
+      @keyframes ocq-rail-stretch{from{transform:scaleX(.7)}to{transform:scaleX(1)}}
+      @media (prefers-reduced-motion: reduce){
+        .ocq-rail{transition:none}
+        .ocq-rail[data-open="1"] .ocq-rail-mark,.ocq-rail[data-open="1"] .ocq-rail-pct,
+        .ocq-rail[data-open="1"] .ocq-rail-tag,.ocq-rail[data-open="1"] .ocq-rail-bars{animation:none}
+      }
 
       /* ---- popover: deeper glass shell ---- */
       .ocq-pop{position:fixed;z-index:${Z_POP};width:320px;max-height:min(70vh,540px);overflow-y:auto;overflow-x:hidden;
@@ -514,7 +548,31 @@ window.__ModuleLoader__.load({
       .ocq-pop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
         background:radial-gradient(130% 70% at 14% 0%, rgba(255,255,255,.18), rgba(255,255,255,0) 60%)}
       /* 右侧吸附的面板用 border-box 保证 width:320px 是包络宽度，弹层与胶囊之间才留得住 8px 间隙 */
-      .ocq-pop[data-rail="1"]{box-sizing:border-box}
+      .ocq-pop[data-rail="1"]{box-sizing:border-box;transform-origin:right center;
+        animation:ocq-pop-drop-rail .46s cubic-bezier(.22,1.28,.36,1) both}
+      /* 点击展开的信息面板沿用右侧胶囊的“水滴融入”动画：
+         从靠胶囊的一侧带一点回弹地舒展开，由模糊聚拢到清晰。 */
+      @keyframes ocq-pop-drop-rail{
+        0%{opacity:0;transform:translateY(-50%) translateX(34px) scale(.58);filter:blur(10px)}
+        55%{opacity:1;filter:blur(0)}
+        76%{transform:translateY(-50%) translateX(-4px) scale(1.015)}
+        100%{opacity:1;transform:translateY(-50%) translateX(0) scale(1);filter:blur(0)}
+      }
+      /* 桌面浮窗的面板也用同一套语言，只是从右下方弹入 */
+      .ocq-pop[data-rail="0"]{transform-origin:right bottom;
+        animation:ocq-pop-drop-float .42s cubic-bezier(.22,1.28,.36,1) both}
+      @keyframes ocq-pop-drop-float{
+        0%{opacity:0;transform:translate(20px,20px) scale(.66);filter:blur(10px)}
+        55%{opacity:1;filter:blur(0)}
+        76%{transform:translate(-2px,-1px) scale(1.015)}
+        100%{opacity:1;transform:translate(0,0) scale(1);filter:blur(0)}
+      }
+      .ocq-pop[data-rail="1"] .ocq-pop-head,
+      .ocq-pop[data-rail="0"] .ocq-pop-head{animation:ocq-pop-content-in .34s .12s ease-out both}
+      @keyframes ocq-pop-content-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+      /* 遮罩淡入，避免面板弹入时背景突然变暗 */
+      .ocq-backdrop{animation:ocq-backdrop-in .22s ease-out both}
+      @keyframes ocq-backdrop-in{from{opacity:0}to{opacity:1}}
       .ocq-pop .ocq-card{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 46%, transparent);
         border-color:rgba(255,255,255,.10)}
       .ocq-pop .ocq-stat{background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 34%, transparent);
@@ -538,7 +596,7 @@ window.__ModuleLoader__.load({
       .ocq-pop .ocq-stat{padding:7px 4px}
       .ocq-pop .ocq-stat-num{font-size:14px}
       .ocq-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
-      @media (prefers-reduced-motion: reduce){.ocq-bar-fill{transition:none}.ocq-spin{animation:none}}
+      @media (prefers-reduced-motion: reduce){.ocq-bar-fill{transition:none}.ocq-spin{animation:none}.ocq-pop[data-rail="0"],.ocq-pop[data-rail="1"],.ocq-pop[data-rail="0"] .ocq-pop-head,.ocq-pop[data-rail="1"] .ocq-pop-head,.ocq-backdrop{animation:none;filter:none}}
     `
 
     // ---------- shared store ----------
@@ -1513,6 +1571,10 @@ window.__ModuleLoader__.load({
       useStore()
       const [rect, setRect] = React.useState(null)
       const [dragging, setDragging] = React.useState(false)
+      // 右侧吸附胶囊的展开态：默认收起成细条；鼠标划入、键盘聚焦或面板打开时展开。
+      const [railOpen, setRailOpen] = React.useState(false)
+      const railHover = React.useRef(false)
+      const railFocused = React.useRef(false)
       const capsule = React.useRef(null)
       const dragState = React.useRef(null)
 
@@ -1560,6 +1622,61 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
+      }, [store.popoverOpen])
+
+      // 面板开着或键盘焦点还在胶囊上时，鼠标移出也不收回，避免“点到一半缩回去”。
+      const railHasFocus = () => {
+        try {
+          const active = document.activeElement
+          const node = capsule.current
+          // 胶囊本身获得焦点（不是内部元素）也算“还在胶囊上”。
+          return !!(active && node && (active === node || (typeof node.contains === 'function' && node.contains(active))))
+        } catch {
+          return false
+        }
+      }
+      // 只有“键盘聚焦”才应该阻止鼠标移出时收回收起：鼠标点击胶囊同样会让它获得焦点，
+      // 但点击后焦点会一直留在胶囊上；如果把它也当成键盘聚焦，点开/关闭面板后
+      // 鼠标移出就再也收不回细条。:focus-visible 恰好区分这两种焦点来源。
+      const railFocusedForKeyboard = () => {
+        if (!railFocused.current || !railHasFocus()) return false
+        try {
+          const node = capsule.current
+          if (node && typeof node.matches === 'function') return node.matches(':focus-visible')
+          return true
+        } catch {
+          return false
+        }
+      }
+      const onRailEnter = () => {
+        railHover.current = true
+        setRailOpen(true)
+      }
+      const onRailLeave = () => {
+        railHover.current = false
+        if (store.popoverOpen) return
+        // 鼠标移出时，只有键盘焦点还在胶囊内才保持展开；点击留下的焦点不算。
+        if (railFocusedForKeyboard()) return
+        setRailOpen(false)
+      }
+      const onRailFocus = () => {
+        railFocused.current = true
+        setRailOpen(true)
+      }
+      const onRailBlur = (event) => {
+        // 只在焦点离开整个胶囊时收起；内部子元素之间移动焦点不收起。
+        const next = event && event.relatedTarget
+        if (next && event.currentTarget && typeof event.currentTarget.contains === 'function' && event.currentTarget.contains(next)) return
+        railFocused.current = false
+        if (!store.popoverOpen && !railHover.current) setRailOpen(false)
+      }
+      // 面板关闭后，如果鼠标已不在胶囊上、也没有键盘焦点停在胶囊内，就收回细条。
+      React.useEffect(() => {
+        if (store.popoverOpen) return
+        if (!railHover.current && !railFocusedForKeyboard()) {
+          railFocused.current = false
+          setRailOpen(false)
+        }
       }, [store.popoverOpen])
 
       const onPointerDown = (event) => {
@@ -1704,6 +1821,9 @@ window.__ModuleLoader__.load({
         )
       }
 
+      // 右侧吸附胶囊默认收起成细条；“展开”只在鼠标划入、键盘聚焦或面板打开时发生，
+      // 不落盘（每次进入页面都从收起态开始）。
+      const railOpenState = railOpen || store.popoverOpen
       const popPos = (() => {
         if (!store.popoverOpen || !capsule.current) return null
         const box = capsule.current.getBoundingClientRect()
@@ -1737,10 +1857,16 @@ window.__ModuleLoader__.load({
                 role: 'button',
                 tabIndex: 0,
                 'aria-label': tr('railAria'),
+                'aria-expanded': railOpenState ? 'true' : 'false',
                 title: tr('railHint'),
                 'data-severity': railSeverity,
                 'data-mode': 'rail',
+                'data-open': railOpenState ? '1' : '0',
                 onClick: () => togglePopover(),
+                onMouseEnter: onRailEnter,
+                onMouseLeave: onRailLeave,
+                onFocus: onRailFocus,
+                onBlur: onRailBlur,
                 onKeyDown: (event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()
@@ -1829,7 +1955,7 @@ window.__ModuleLoader__.load({
           ? h(
               React.Fragment,
               null,
-              h('div', { style: { position: 'fixed', inset: 0, zIndex: Z_BACKDROP }, onClick: closePopover, 'aria-hidden': 'true' }),
+              h('div', { className: 'ocq-backdrop', style: { position: 'fixed', inset: 0, zIndex: Z_BACKDROP }, onClick: closePopover, 'aria-hidden': 'true' }),
               h(
                 'div',
                 {

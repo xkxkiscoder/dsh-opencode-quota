@@ -1,8 +1,8 @@
 {
   "name": "dsh-opencode-quota",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
-  "description": "OpenCode usage panel for DeepSeek Harness: 5-hour / weekly / monthly Go usage, last-30-day usage, per-model spend, and an API key editor — as a Settings tab plus a draggable floating capsule.",
+  "description": "OpenCode usage panel for DeepSeek Harness: 5-hour / weekly / monthly Go usage, last-30-day usage, per-model spend, and an API key editor — as a Settings tab plus a draggable floating capsule or a right-edge docked rail that melts open on hover.",
   "license": "MIT",
   "icon": "./icon.webp",
   "keywords": [
@@ -43,6 +43,7 @@
     "locale/*.json",
     "icon.webp",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {

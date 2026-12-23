@@ -558,6 +558,146 @@ if (findNodes(railTree, (node) => node.props && node.props.className === 'ocq-ra
 }
 if (rail.props['data-severity'] !== 'ok') throw new Error(`rail starts at severity ${rail.props['data-severity']}`)
 
+// ---- 默认收起成细条；鼠标划入/聚焦展开，移出收回；面板打开时保持展开 ----
+// 先确保面板是关着的（前面的 float 用例可能把面板留着），否则 rail 会因“面板打开”而保持展开。
+if (popNode(paint(floating))) railNode(paint(floating)).props.onClick()
+railTree = paint(floating)
+rail = railNode(railTree)
+if (rail.props['data-open'] !== '0') throw new Error(`rail should start collapsed, got data-open=${rail.props['data-open']}`)
+if (rail.props['aria-expanded'] !== 'false') throw new Error('collapsed rail should report aria-expanded=false')
+if (typeof rail.props.onMouseEnter !== 'function' || typeof rail.props.onMouseLeave !== 'function') {
+  throw new Error('rail is missing the hover handlers that expand it')
+}
+rail.props.onMouseEnter()
+railTree = paint(floating)
+rail = railNode(railTree)
+if (rail.props['data-open'] !== '1') throw new Error('hovering the rail did not expand it')
+if (rail.props['aria-expanded'] !== 'true') throw new Error('expanded rail should report aria-expanded=true')
+rail.props.onMouseLeave()
+railTree = paint(floating)
+rail = railNode(railTree)
+if (rail.props['data-open'] !== '0') throw new Error('leaving the rail did not collapse it back into the thin strip')
+// 收起态仍保留三条竖向进度条（data-open 只是在 CSS 里隐藏文字与图标）。
+if (railItemsOf(railTree).length !== 3) throw new Error('collapsed rail lost its three bars')
+if (findNodes(railTree, (node) => node.props && node.props.className === 'ocq-rail-fill').length !== 3) {
+  throw new Error('collapsed rail lost its fills')
+}
+// 面板打开时保持展开（railOpen 为 false，但 popoverOpen 为 true）。
+rail.props.onMouseEnter()
+rail.props.onClick()
+railTree = paint(floating)
+rail = railNode(railTree)
+if (rail.props['data-open'] !== '1') throw new Error('rail collapsed while its panel was open')
+rail.props.onMouseLeave()
+railTree = paint(floating)
+rail = railNode(railTree)
+if (rail.props['data-open'] !== '1') throw new Error('rail collapsed on mouseleave while its panel was open')
+// 再点一下关闭面板；鼠标已经不在胶囊上，应收回细条（收起发生在面板关闭后的 effect 里，重绘一次才可见）。
+rail.props.onClick()
+railTree = paint(floating)
+railTree = paint(floating)
+rail = railNode(railTree)
+if (rail.props['data-open'] !== '0') throw new Error('rail stayed expanded after its panel closed and the pointer left')
+
+// 回归：用鼠标点击胶囊开/关面板后，焦点会留在胶囊上（但 :focus-visible 为 false）。
+// 此时鼠标移出仍必须收回细条；只有真正的键盘聚焦（:focus-visible 为 true）才保持展开。
+// 找一个真正挂在胶囊节点上的 ref（React.useRef 存放的 current 带有 getBoundingClientRect）。
+let railRef = null
+for (const [key, value] of instances.entries()) {
+  if (key.startsWith('ref:FloatingWidget:') && value && value.current && typeof value.current.getBoundingClientRect === 'function') {
+    railRef = value
+    break
+  }
+}
+if (!railRef) throw new Error('rail ref not captured by the test renderer')
+const originalActive = documentStub.activeElement
+let keyboardFocusVisible = false
+const railRefForFocus = railRef
+// 跨多次 paint 保持同一个节点对象（真实 DOM 节点也不会每次渲染换身份）。
+const stableNode = {}
+Object.defineProperty(railRefForFocus, 'current', {
+  configurable: true,
+  get() { return stableNode },
+  set(node) {
+    Object.assign(stableNode, node)
+    stableNode.matches = (selector) => selector === ':focus-visible' && keyboardFocusVisible
+    stableNode.contains = (child) => child === stableNode
+  },
+})
+const focusRail = () => {
+  // 点击或键盘聚焦都会让焦点落在胶囊上；差异只在 :focus-visible。
+  documentStub.activeElement = railRef.current
+  railNode(paint(floating)).props.onFocus()
+  railTree = paint(floating)
+  return railNode(railTree)
+}
+try {
+  // 1) 鼠标点击 → 焦点留在胶囊上 → 再点一次关闭面板 → 鼠标移出应收回。
+  rail = focusRail()
+  rail.props.onMouseEnter()
+  rail.props.onClick() // 打开
+  railTree = paint(floating)
+  rail = railNode(railTree)
+  if (rail.props['data-open'] !== '1' || !popNode(railTree)) throw new Error('mouse click did not open the panel')
+  rail.props.onClick() // 关闭
+  rail.props.onMouseLeave()
+  railTree = paint(floating)
+  rail = railNode(railTree)
+  if (popNode(railTree)) throw new Error('second click did not close the panel')
+  if (rail.props['data-open'] !== '0') {
+    throw new Error('mouse focus left on the rail blocked collapsing after the panel closed')
+  }
+  // 2) 键盘聚焦（:focus-visible）时鼠标移出应保持展开。
+  keyboardFocusVisible = true
+  rail = focusRail()
+  rail.props.onMouseEnter()
+  railTree = paint(floating)
+  rail = railNode(railTree)
+  rail.props.onMouseLeave()
+  railTree = paint(floating)
+  rail = railNode(railTree)
+  if (rail.props['data-open'] !== '1') throw new Error('keyboard focus should keep the rail expanded after the pointer leaves')
+  // 键盘失焦后收回。
+  rail.props.onBlur({ relatedTarget: null })
+  railTree = paint(floating)
+  rail = railNode(railTree)
+  if (rail.props['data-open'] !== '0') throw new Error('blurring the rail did not collapse it')
+} finally {
+  keyboardFocusVisible = false
+  documentStub.activeElement = originalActive
+  delete documentStub.activeElement
+}
+
+// ---- 展开/收起的动效与面板的水滴融入动画都写进了样式表 ----
+const motionCss = created[0].textContent || ''
+for (const needle of [
+  '.ocq-rail[data-open="0"]{right:0;width:26px',
+  '.ocq-rail[data-open="1"]{right:10px;width:44px',
+  'transition:right .36s cubic-bezier(.34,1.56,.64,1)',
+  '.ocq-rail[data-open="0"] .ocq-rail-pct',
+  '@keyframes ocq-rail-drop-in',
+  '@keyframes ocq-pop-drop-rail',
+  '@keyframes ocq-pop-drop-float',
+  'ocq-pop-drop-rail .46s cubic-bezier(.22,1.28,.36,1)',
+  'animation:ocq-backdrop-in .22s ease-out both',
+  'prefers-reduced-motion: reduce',
+]) {
+  if (!motionCss.includes(needle)) throw new Error(`motion styles are missing ${needle}`)
+}
+if (!motionCss.includes('.ocq-pop[data-rail="1"]::after') && !motionCss.includes('.ocq-pop[data-rail="1"]')) {
+  throw new Error('popover has no rail-specific enter animation')
+}
+// 用户要求取消展开时向四周扩散的边框轮廓线：样式里不能再有波纹/轮廓扩散动画。
+for (const banned of ['ocq-rail-ripple', 'ocq-pop-ring', '@keyframes ocq-pop-ring', 'outline-offset:14px']) {
+  if (motionCss.includes(banned)) throw new Error(`expanding outline wave should be gone, found ${banned}`)
+}
+for (const rule of ['.ocq-rail[data-open="1"]::after', '.ocq-pop[data-rail="1"]', '.ocq-pop[data-rail="0"]']) {
+  const at = motionCss.indexOf(rule + '{')
+  if (at === -1) continue
+  const block = motionCss.slice(at, motionCss.indexOf('}', at))
+  if (block.includes('outline') || block.includes('box-shadow')) throw new Error(`${rule} still draws an outward outline/shadow`)
+}
+
 // ---- usage bars: always vertical columns, stacked top to bottom ----
 // 用户明确要求不要横排：没有方向切换控件，轨道的宽高是竖柱、填充只设 height、刻度只设 bottom。
 if (rail.props['data-layout'] !== undefined) throw new Error('rail should not expose a bar-layout switch')

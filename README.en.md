@@ -31,8 +31,8 @@ If you use OpenCode Go, you probably open the Console a few times a day to check
 This plugin moves that into DeepSeek Harness:
 
 - **a Settings page** with 5-hour / weekly / monthly usage, recent usage, per-model spend top 5 in one place;
-- **two capsule styles** (switch in **Settings → OpenCode → Floating widget**, takes effect immediately): the default **desktop floating** capsule is draggable, shows three progress bars for 5-hour / weekly / monthly usage with reset countdowns, and can switch to a compact (mini) mode; the **right-side docked** rail is a slim vertical capsule pinned inside the window's right edge, showing the three windows by default — each item is used %, a vertical progress column, and a window tag (5H / W / M), with the three columns stacked top to bottom rather than side by side — and per-window toggles in Settings (at least one stays on);
-- click the capsule for the full panel (the docked rail opens it to the left); no second login, no tab switching.
+- **two capsule styles** (switch in **Settings → OpenCode → Floating widget**, takes effect immediately): the default **desktop floating** capsule is draggable, shows three progress bars for 5-hour / weekly / monthly usage with reset countdowns, and can switch to a compact (mini) mode; the **right-side docked** rail is a slim vertical capsule pinned inside the window's right edge that rests as a narrow strip showing only the three vertical usage columns, melting open on hover — it shows the three windows by default, each item is used %, a vertical progress column, and a window tag (5H / W / M), with the three columns stacked top to bottom rather than side by side, and per-window toggles in Settings (at least one stays on);
+- click the capsule for the full panel (the docked rail opens it to the left, melting in with the same droplet animation); no second login, no tab switching.
 
 ## What it looks like
 
@@ -45,16 +45,18 @@ This plugin moves that into DeepSeek Harness:
 <p align="center"><sub>Desktop floating capsule: left, the panel · right, Settings → OpenCode</sub></p>
 
 <p align="center">
-  <img src="assets/preview-rail.png" alt="Right-side docked capsule" width="72%" />
+  <img src="assets/preview-rail.png" alt="Right-side docked capsule (collapsed strip)" width="39%" />
+  &nbsp;
+  <img src="assets/preview-rail-expanded.png" alt="Right-side docked capsule (expanded on hover)" width="39%" />
 </p>
 
-<p align="center"><sub>Right-side docked capsule: pinned inside the window's right edge; every meter is a vertical column and the columns stack top to bottom, with any of 5-hour / weekly / monthly switched on</sub></p>
+<p align="center"><sub>Right-side docked capsule: collapsed by default into a narrow strip hugging the right edge with only the three vertical usage columns visible (left); on hover it melts open into the full capsule with percentages and tags (right)</sub></p>
 
 <p align="center">
   <img src="assets/preview-rail-popover.png" alt="Panel opened from the docked capsule" width="56%" />
 </p>
 
-<p align="center"><sub>Clicking the docked capsule opens the full panel to its left</sub></p>
+<p align="center"><sub>Clicking the docked capsule opens the full panel to its left, and the panel itself melts in with the same droplet animation</sub></p>
 
 ## Get started in a minute
 
@@ -121,14 +123,14 @@ Usage comes from the `GET /api/v2/usage/export` CSV, summarized over the last 30
 You can switch the capsule style in **Settings → OpenCode → Floating widget** (takes effect immediately; the preference is saved locally in the browser and kept with the browser/DSH profile):
 
 - **Desktop floating** (default): draggable, position remembered; three progress bars for 5-hour / weekly / monthly usage; supports a compact (mini) mode.
-- **Right-side docked**: a slim vertical rail pinned inside the window's right edge, vertically centered, and it does not scroll with the page. Its usage bars are always vertical columns — each item reads used %, a bottom-up vertical progress column, then the window tag, and the three columns are stacked top to bottom, never side by side (there is no horizontal variant). It shows the 5-hour / weekly / monthly windows by default; each can be toggled on or off in Settings (at least one stays on). Not draggable, no mini mode.
+- **Right-side docked**: a slim vertical rail pinned inside the window's right edge, vertically centered, and it does not scroll with the page. **Collapsed by default** into a narrow strip flush with the right border that shows only the three vertical usage columns; moving the pointer over it (or keyboard focus) melts it open into the full capsule with percentages and window tags (5H / W / M), and it collapses again on mouse leave; it stays open while the panel is open. Its usage bars are always vertical columns — each item reads used %, a bottom-up vertical progress column, then the window tag, and the three columns are stacked top to bottom, never side by side (there is no horizontal variant). It shows the 5-hour / weekly / monthly windows by default; each can be toggled on or off in Settings (at least one stays on). Not draggable, no mini mode.
 
 Both styles share:
 
 - the same **Show** toggle (hides whichever capsule style is active);
 - automatic loading on startup (skeleton bars first, never silently empty) and refresh when you switch back to DSH;
 - the background refresh interval (default 5 minutes, configurable 1–10 minutes in Settings) and the same data source;
-- click to open the full panel (the docked rail opens it to the left), Escape or click the mask to close; the full panel always shows all three windows;
+- click to open the full panel (the docked rail opens it to the left, and the panel melts in with the same droplet animation), Escape or click the mask to close; the full panel always shows all three windows;
 - amber at 70% and red at 90% based on any visible window's usage.
 
 ## FAQ
@@ -244,6 +246,10 @@ README artwork is rendered by `scripts/make-assets.mjs` (needs sharp):
 ```pwsh
 $env:SHARP_PATH='<path-to-node_modules>/sharp'; node scripts/make-assets.mjs
 ```
+
+## Changelog
+
+Release notes for each version live in [CHANGELOG.md](CHANGELOG.md); the GitHub Release page also carries them.
 
 ## Publishing
 
