@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="dsh" src="https://img.shields.io/badge/dsh-%E2%89%A50.2.0-0ea97a" />
+  <img alt="dsh 0.2–0.4" src="https://img.shields.io/badge/dsh-0.2%E2%80%930.4-0ea97a" />
   <a href="https://github.com/xkxkiscoder/dsh-opencode-quota"><img alt="stars" src="https://img.shields.io/github/stars/xkxkiscoder/dsh-opencode-quota?style=social" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue" /></a>
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="powered by dsh" src="https://img.shields.io/badge/powered_by_dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white" /></a>
@@ -63,12 +63,15 @@ This plugin moves that into DeepSeek Harness, and also folds in **Command Code**
 
 ### 1. Install
 
-This plugin is **not published on npm** — install it from the GitHub source:
+Compatible with DSH `0.2.0` through `0.4.x` (`engines.dsh` is `>=0.2.0 <0.5.0-0`), including `0.4.0-alpha.1`.
+
+This plugin is **not published on npm by this repository** — install it from the GitHub source or a GitHub Release:
 
 1. Copy the repository URL: `https://github.com/xkxkiscoder/dsh-opencode-quota`
 2. Open DSH → **Plugins → Add plugin**, paste that URL and install. DSH pulls the source from GitHub into the current profile.
+3. Alternatively, download the packaged `dsh-opencode-quota.tgz` from [GitHub Releases](https://github.com/xkxkiscoder/dsh-opencode-quota/releases/latest) and install it.
 
-Do not search for a package name on npm or Discover. The `market/index.json` in this repo depends on npm publish timestamps, so that index is not usable for this fork.
+**Do not install by package name from npm**: the `dsh-opencode-quota` package on npm belongs to another author and is not published by this repository. Do not use Discover either: the `market/index.json` in this repo depends on npm publish timestamps, which this fork cannot publish under that package name, so that index is not usable.
 
 ### 2. Add an API key (permissions matter)
 

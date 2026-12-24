@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/xkxkiscoder/dsh-opencode-quota/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="dsh" src="https://img.shields.io/badge/dsh-%E2%89%A50.2.0-0ea97a" />
+  <img alt="dsh 0.2–0.4" src="https://img.shields.io/badge/dsh-0.2%E2%80%930.4-0ea97a" />
   <a href="https://github.com/xkxkiscoder/dsh-opencode-quota"><img alt="stars" src="https://img.shields.io/github/stars/xkxkiscoder/dsh-opencode-quota?style=social" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue" /></a>
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="powered by dsh" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white" /></a>
@@ -63,12 +63,15 @@
 
 ### 1. 安装
 
-本插件**没有发布到 npm**，只通过 GitHub 源安装：
+兼容 DSH `0.2.0` 至 `0.4.x`（`engines.dsh` 为 `>=0.2.0 <0.5.0-0`），包括 `0.4.0-alpha.1`。
+
+本插件**不从 npm 发布**，只通过 GitHub 源或 GitHub Releases 安装：
 
 1. 复制仓库地址：`https://github.com/xkxkiscoder/dsh-opencode-quota`
 2. 打开 DSH → **Plugins → Add plugin**，粘贴这个地址并安装；DSH 会从 GitHub 拉取源码装进当前 profile。
+3. 也可以从 [GitHub Releases](https://github.com/xkxkiscoder/dsh-opencode-quota/releases/latest) 下载打包好的 `dsh-opencode-quota.tgz` 安装。
 
-不要按包名从 npm 或 Discover 搜索安装。仓库里的 `market/index.json` 依赖 npm 发布时间戳，本 fork 未发布，因此那个索引不可用。
+**不要按包名从 npm 安装**：npm 上的 `dsh-opencode-quota` 是另一位作者的包，并非本仓库发布。也不要使用 Discover：仓库里的 `market/index.json` 依赖 npm 发布时间戳，本 fork 无法发布到那个包名，因此那个索引不可用。
 
 ### 2. 准备 API key（关键：权限）
 
